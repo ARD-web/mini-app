@@ -772,3 +772,32 @@ function aiInit() {
 
 document.addEventListener('DOMContentLoaded', aiInit);
 aiInit();
+
+
+// ==========================================
+// ОБРАБОТКА URL-ПАРАМЕТРА TAB (для пуш-уведомлений)
+// ==========================================
+function handleUrlTab() {
+  // 1. Получаем строку параметров из URL (например, "?tab=profile")
+  const params = new URLSearchParams(window.location.search);
+  
+  // 2. Достаем значение параметра 'tab'
+  const tab = params.get('tab');
+  
+  // 3. Проверяем, что параметр существует и он валидный
+  if (tab && ['profile', 'materials', 'main'].includes(tab)) {
+    // 4. Формируем правильный ID секции (например, "view-profile")
+    const targetId = 'view-' + tab;
+    
+    // 5. Вызываем нашу функцию switchTab с правильным ID
+    // Добавляем небольшую задержку, чтобы DOM и Telegram WebApp успели инициализироваться
+    setTimeout(() => {
+      if (typeof switchTab === 'function') {
+        switchTab(targetId);
+      }
+    }, 300);
+  }
+}
+
+// Запускаем проверку после загрузки страницы
+document.addEventListener('DOMContentLoaded', handleUrlTab);
