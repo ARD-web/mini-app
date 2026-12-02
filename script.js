@@ -529,23 +529,7 @@ async function sealCapsule() {
   }
 }
 
-function sealCapsule() {
-  hapticFeedback();
-  const input = document.getElementById('capsule-input');
-  const text = input.value.trim().substring(0, 200);
-  if (!text) return showToast('Напиши обещание.');
-  const created = Date.now(); 
-  // const unlockAt = created + (30 * 24 * 60 * 60 * 1000);
-  const unlockAt = created;
-  capsuleData = { text, created, unlockAt };
-  saveToCloud('dk_capsule', capsuleData);
-    capsuleOpenSent = false;
 
-  sendUseCapsule('save');
-
-  showToast('Капсула запечатана. Увидимся через 30 дней.');
-  renderCapsule();
-}
 
 function burnCapsule() {
   hapticFeedback(); 
