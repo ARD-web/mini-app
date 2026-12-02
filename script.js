@@ -420,34 +420,79 @@ function deleteLog(id) {
   renderProfileUI();
 }
 
-function renderCapsule() {
-  const container = document.getElementById('capsule-container');
-  if (!capsuleData) {
-    container.innerHTML = `
-      <h3>Капсула Рыцаря</h3>
-      <p class="capsule-text">Напиши обещание себе. Оно откроется через 30 дней.</p>
-      <input type="text" id="capsule-input" class="input-field" placeholder="Кем ты станешь через 30 дней? Одно обещание." maxlength="200">
-      <button class="btn btn--primary" onclick="sealCapsule()">Запечатать капсулу</button>
-    `;
-  } else {
-    const now = Date.now();
-    if (now >= capsuleData.unlockAt) {
-      if (!capsuleOpenSent) {
-        sendUseCapsule('open');
-        capsuleOpenSent = true;
+async function sealCapsule() {
+  hapticFeedback();
+  
+  const input = document.getElementById('capsule-input');
+  const text = input.value.trim().substring(0, 200);
+  if (!text) return showToast('Напиши обещание.');
+
+  // Блокируем кнопку на время запроса, чтобы не было двойных кликов
+  const saveBtn = document.querySelector('#capsule-container .btn--primary');
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Сохраняем...';
+  }
+
+  try {
+    const response = await fetch('https://darknight-bot-patricv.msk1.amvera.tech/api/capsule', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        initData: tg.initData,
+        text: text
+      })
+    });
+
+    // Обработка ошибок
+    if (!response.ok) {
+      let errorMsg = 'Ошибка сервера. Попробуй позже.';
+      
+      // Пытаемся достать текст ошибки из JSON, если сервер его прислал
+      try {
+        const errorData = await response.json();
+        if (errorData && errorData.error) errorMsg = errorData.error;
+      } catch (e) {
+        // Если сервер вернул HTML (например, 500 от Amvera), просто игнорируем
       }
-      container.innerHTML = `
-        <h3>Капсула вскрыта</h3>
-        <p class="capsule-text" style="color:var(--accent); font-style:italic;">«${capsuleData.text}»</p>
-        <p class="capsule-text" style="font-size:12px;">Запечатано: ${new Date(capsuleData.created).toLocaleDateString('ru-RU')}</p>
-        <button class="btn btn--danger" onclick="burnCapsule()">Сжечь капсулу</button>
-      `;
-    } else {
-      container.innerHTML = `
-        <h3>Капсула запечатана</h3>
-        <p class="capsule-text">${new Date(capsuleData.created).toLocaleDateString('ru-RU')}. Ты обещал себе. Не подглядывать.</p>
-        <button class="btn btn--danger" onclick="burnCapsule()">Сжечь капсулу</button>
-      `;
+      
+      // Кастомные сообщения по статусам (на случай, если бэк не прислал текст)
+      if (response.status === 400) errorMsg = 'Не удалось сохранить капсулу. Проверь текст.';
+      if (response.status === 403) errorMsg = 'Ошибка авторизации. Перезайди в приложение.';
+      if (response.status === 429) errorMsg = 'Подожди немного, ты слишком часто отправляешь.';
+
+      showToast(errorMsg);
+      return;
+    }
+
+    // Успешный ответ
+    const data = await response.json();
+    
+    // Берем unlockAt с сервера (в UTC). new Date() преобразует строку в timestamp.
+    const unlockAtTimestamp = new Date(data.unlock_at).getTime();
+    
+    capsuleData = { 
+      text: text, 
+      created: Date.now(), 
+      unlockAt: unlockAtTimestamp 
+    };
+    
+    saveToCloud('dk_capsule', capsuleData);
+    capsuleOpenSent = false;
+
+    sendUseCapsule('save');
+
+    showToast('Капсула запечатана. Увидимся через 30 дней.');
+    renderCapsule();
+
+  } catch (e) {
+    console.error('Ошибка сети при сохранении капсулы:', e);
+    showToast('Ошибка связи с сервером. Проверь интернет.');
+  } finally {
+    // Возвращаем кнопку в исходное состояние
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Запечатать капсулу';
     }
   }
 }
