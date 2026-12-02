@@ -420,6 +420,38 @@ function deleteLog(id) {
   renderProfileUI();
 }
 
+function renderCapsule() {
+  const container = document.getElementById('capsule-container');
+  if (!capsuleData) {
+    container.innerHTML = `
+      <h3>Капсула Рыцаря</h3>
+      <p class="capsule-text">Напиши обещание себе. Оно откроется через 30 дней.</p>
+      <input type="text" id="capsule-input" class="input-field" placeholder="Кем ты станешь через 30 дней? Одно обещание." maxlength="200">
+      <button class="btn btn--primary" onclick="sealCapsule()">Запечатать капсулу</button>
+    `;
+  } else {
+    const now = Date.now();
+    if (now >= capsuleData.unlockAt) {
+      if (!capsuleOpenSent) {
+        sendUseCapsule('open');
+        capsuleOpenSent = true;
+      }
+      container.innerHTML = `
+        <h3>Капсула вскрыта</h3>
+        <p class="capsule-text" style="color:var(--accent); font-style:italic;">«${capsuleData.text}»</p>
+        <p class="capsule-text" style="font-size:12px;">Запечатано: ${new Date(capsuleData.created).toLocaleDateString('ru-RU')}</p>
+        <button class="btn btn--danger" onclick="burnCapsule()">Сжечь капсулу</button>
+      `;
+    } else {
+      container.innerHTML = `
+        <h3>Капсула запечатана</h3>
+        <p class="capsule-text">${new Date(capsuleData.created).toLocaleDateString('ru-RU')}. Ты обещал себе. Не подглядывать.</p>
+        <button class="btn btn--danger" onclick="burnCapsule()">Сжечь капсулу</button>
+      `;
+    }
+  }
+}
+
 async function sealCapsule() {
   hapticFeedback();
   
