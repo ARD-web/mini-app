@@ -468,10 +468,11 @@ async function sealCapsule() {
 
   try {
     const response = await fetch('https://darknight-bot-patricv.msk1.amvera.tech/api/capsule', {
+      
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        initData: tg.initData,
+        initData: tg?.initData || '',
         text: text
       })
     });
@@ -516,8 +517,9 @@ async function sealCapsule() {
 
     showToast('Капсула запечатана. Увидимся через 30 дней.');
     renderCapsule();
-
-  } catch (e) {
+console.log('TG:', tg);
+  } 
+  catch (e) {
     console.error('Ошибка сети при сохранении капсулы:', e);
     showToast('Ошибка связи с сервером. Проверь интернет.');
   } finally {
