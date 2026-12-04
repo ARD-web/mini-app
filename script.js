@@ -466,7 +466,7 @@ async function sealCapsule() {
     saveBtn.textContent = 'Сохраняем...';
   }
 
-  try {
+  try {console.log('Начинаю отправку капсулы. initData:', tg?.initData ? 'есть' : 'ПУСТОЙ');
     const response = await fetch('https://darknight-bot-patricv.msk1.amvera.tech/api/capsule', {
       
       method: 'POST',
@@ -475,18 +475,16 @@ async function sealCapsule() {
         initData: tg?.initData || '',
         text: text
       })
+      
     });
-
-    // Обработка ошибок
+console.log('Ответ сервера:', response.status);
     if (!response.ok) {
       let errorMsg = 'Ошибка сервера. Попробуй позже.';
       
-      // Пытаемся достать текст ошибки из JSON, если сервер его прислал
       try {
         const errorData = await response.json();
         if (errorData && errorData.error) errorMsg = errorData.error;
       } catch (e) {
-        // Если сервер вернул HTML (например, 500 от Amvera), просто игнорируем
       }
       
       // Кастомные сообщения по статусам (на случай, если бэк не прислал текст)
@@ -498,10 +496,8 @@ async function sealCapsule() {
       return;
     }
 
-    // Успешный ответ
     const data = await response.json();
     
-    // Берем unlockAt с сервера (в UTC). new Date() преобразует строку в timestamp.
     const unlockAtTimestamp = new Date(data.unlock_at).getTime();
     
     capsuleData = { 
@@ -523,7 +519,6 @@ console.log('TG:', tg);
     console.error('Ошибка сети при сохранении капсулы:', e);
     showToast('Ошибка связи с сервером. Проверь интернет.');
   } finally {
-    // Возвращаем кнопку в исходное состояние
     if (saveBtn) {
       saveBtn.disabled = false;
       saveBtn.textContent = 'Запечатать капсулу';
@@ -536,7 +531,7 @@ console.log('TG:', tg);
 function burnCapsule() {
   hapticFeedback(); 
   capsuleData = null;
-    capsuleOpenSent = false;
+  capsuleOpenSent = false;
   removeFromCloud('dk_capsule');
   showToast('Капсула сожжена.');
   renderCapsule();
