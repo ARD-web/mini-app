@@ -349,6 +349,7 @@ function checkNewBadges(streak) {
   });
 
   if (changed) saveToCloud('dk_badges', unlockedBadges);
+  renderBadges();
 }
 
 function showBadgeInfo(days) {
