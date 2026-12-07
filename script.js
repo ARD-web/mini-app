@@ -359,7 +359,7 @@ function showBadgeInfo(days) {
   const isUnlocked = unlockedBadges.includes(days);
   const text = isUnlocked
     ? badge.desc
-    : `Пока не открыт. Держи цепь ${days} дней подряд, чтобы получить.`;
+    : `Держи цепь ${days} дней подряд, чтобы получить.`;
   showToast(text);
 }
 
