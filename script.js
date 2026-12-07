@@ -114,10 +114,7 @@ function loadAllData(callback) {
 
   const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges'];
   tg.CloudStorage.getItems(keys, (err, res) => {
-    if (res.dk_badges) {
-  const parsed = JSON.parse(res.dk_badges);
-  if (Array.isArray(parsed)) unlockedBadges = parsed;
-}
+
     if (!err && res) {
       try {
         if (res.readProgress) {
@@ -136,6 +133,10 @@ function loadAllData(callback) {
           const parsed = JSON.parse(res.dk_capsule);
           if (parsed) capsuleData = parsed;
         }
+        if (res.dk_badges) { // <--- ОШИБКА ЗДЕСЬ
+          const parsed = JSON.parse(res.dk_badges);
+          if (Array.isArray(parsed)) unlockedBadges = parsed;
+    }
       } catch (e) {
         console.error('CloudStorage parse error:', e);
       }
@@ -511,14 +512,13 @@ async function sealCapsule() {
   const text = input.value.trim().substring(0, 200);
   if (!text) return showToast('Напиши обещание.');
 
-  // Блокируем кнопку на время запроса, чтобы не было двойных кликов
   const saveBtn = document.querySelector('#capsule-container .btn--primary');
   if (saveBtn) {
     saveBtn.disabled = true;
     saveBtn.textContent = 'Сохраняем...';
   }
 
-  try {console.log('Начинаю отправку капсулы. initData:', tg?.initData ? 'есть' : 'ПУСТОЙ');
+  try {
     const response = await fetch('https://darknight-bot-patricv.msk1.amvera.tech/api/capsule', {
       
       method: 'POST',
@@ -529,7 +529,6 @@ async function sealCapsule() {
       })
       
     });
-console.log('Ответ сервера:', response.status);
     if (!response.ok) {
       let errorMsg = 'Ошибка сервера. Попробуй позже.';
       
@@ -539,7 +538,6 @@ console.log('Ответ сервера:', response.status);
       } catch (e) {
       }
       
-      // Кастомные сообщения по статусам (на случай, если бэк не прислал текст)
       if (response.status === 400) errorMsg = 'Не удалось сохранить капсулу. Проверь текст.';
       if (response.status === 403) errorMsg = 'Ошибка авторизации. Перезайди в приложение.';
       if (response.status === 429) errorMsg = 'Подожди немного, ты слишком часто отправляешь.';
@@ -565,7 +563,6 @@ console.log('Ответ сервера:', response.status);
 
     showToast('Капсула запечатана. Увидимся через 30 дней.');
     renderCapsule();
-console.log('TG:', tg);
   } 
   catch (e) {
     console.error('Ошибка сети при сохранении капсулы:', e);
