@@ -76,6 +76,7 @@ let currentChapterId = 1;
 let selectedMark = 'up';
 let initDone = false;
 let showAllLogs = false;
+let unlockedBadges = [];
 
 function saveToCloud(key, value) {
   const strValue = JSON.stringify(value);
@@ -111,8 +112,12 @@ function loadAllData(callback) {
     return;
   }
 
-  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule'];
+  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges'];
   tg.CloudStorage.getItems(keys, (err, res) => {
+    if (res.dk_badges) {
+  const parsed = JSON.parse(res.dk_badges);
+  if (Array.isArray(parsed)) unlockedBadges = parsed;
+}
     if (!err && res) {
       try {
         if (res.readProgress) {
@@ -145,6 +150,12 @@ function loadAllData(callback) {
     callback();
   });
 }
+
+const BADGES = [
+  { days: 7,   desc: "Первая неделя. Бейдж останется с тобой." },
+  { days: 30,  desc: "Месяц силы. Бейдж останется с тобой." },
+  { days: 100, desc: "Легенда. Сто дней дисциплины. Этот бейдж останется с тобой навсегда." }
+];
 
 const CHAPTERS = [
   { 
@@ -310,6 +321,45 @@ function renderChain() {
   } else {
     msg.textContent = streak === 0 ? 'Цепь пуста. Сделай разбор — и она начнётся.' : 'Цепь разорвана. Один день — ошибка. Два — привычка. Начни заново.';
   }
+  renderBadges();
+}
+
+function renderBadges() {
+  document.querySelectorAll('.chain-badge').forEach(badge => {
+    const days = parseInt(badge.dataset.days, 10);
+    const isUnlocked = unlockedBadges.includes(days);
+    badge.classList.toggle('unlocked', isUnlocked);
+  });
+}
+
+function checkNewBadges(streak) {
+  let changed = false;
+  BADGES.forEach(badge => {
+    if (streak >= badge.days && !unlockedBadges.includes(badge.days)) {
+      unlockedBadges.push(badge.days);
+      changed = true;
+
+      const el = document.querySelector(`.chain-badge[data-days="${badge.days}"]`);
+      if (el) {
+        el.classList.add('just-unlocked');
+        setTimeout(() => el.classList.remove('just-unlocked'), 900);
+      }
+      setTimeout(() => showToast(badge.desc), 300);
+    }
+  });
+
+  if (changed) saveToCloud('dk_badges', unlockedBadges);
+}
+
+function showBadgeInfo(days) {
+  const badge = BADGES.find(b => b.days === days);
+  if (!badge) return;
+
+  const isUnlocked = unlockedBadges.includes(days);
+  const text = isUnlocked
+    ? badge.desc
+    : `Пока не открыт. Держи цепь ${days} дней подряд, чтобы получить.`;
+  showToast(text);
 }
 
 function setMark(mark) {
@@ -333,6 +383,7 @@ function saveReview() {
     chainData.dates.push(today); 
     chainData.dates.sort();
     saveToCloud('dk_chain', chainData);
+    checkNewBadges(getStreak(chainData.dates));
   }
   
   logsData.unshift({ id: Date.now(), date: today, did: did || '—', fail: fail, mark: selectedMark });
