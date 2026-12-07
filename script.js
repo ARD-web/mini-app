@@ -103,6 +103,8 @@ function loadAllData(callback) {
     chainData = JSON.parse(localStorage.getItem('dk_chain')) || { dates: [] };
     logsData = JSON.parse(localStorage.getItem('dk_logs')) || [];
     capsuleData = JSON.parse(localStorage.getItem('dk_capsule')) || null;
+    const savedBadges = JSON.parse(localStorage.getItem('dk_badges'));
+    if (Array.isArray(savedBadges)) unlockedBadges = savedBadges;    
   } catch (e) {
     console.error('LocalStorage load error:', e);
   }
