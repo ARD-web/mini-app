@@ -91,34 +91,39 @@
       </section>
 
       <section id="view-materials" class="view">
-        <div id="materials-final-block" class="final-material-block hidden">
-          <h3>⛔ Стоп. Сначала прочитай.</h3>
-          <p class="final-intro">Ты дочитал 5 глав. Это фундамент. Дальше — закрытый клуб «Лига Теней». Но прежде чем туда идти, ответь себе честно:</p>
-          <p class="final-question">Ты уверен, что тебе это нужно?</p>
-          <p class="final-intro">Я не буду тебя уговаривать. Просто скажу, что там.</p>
+        <!-- ЭКРАН ПОБЕДЫ (Заменяет "Стоп") -->
+        <div id="materials-final-block" class="victory-block hidden">
+          <div class="victory-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </div>
+          
+          <h2 class="victory-title">Ты прошёл фундамент.</h2>
+          <p class="victory-subtitle">5 глав позади. Это не финал — это база. Дальше — твой выбор.</p>
 
-          <div class="final-subtitle">Что в закрытом клубе:</div>
-          <ul class="final-list">
-            <li>Главы 6–10. Углублённый разбор: война, инстинкт, фильтр, тело, Орден.</li>
-            <li>Личные эксперименты. То, что я не публикую в открытом доступе.</li>
-            <li>Личное общение со мной. Можешь писать, задавать вопросы.</li>
-            <li>Новое ты узнаешь раньше остальных.</li>
-          </ul>
+          <div class="victory-section">
+            <h3 class="victory-section-title">Что дальше</h3>
+            <ul class="victory-list">
+              <li><strong>Лига Теней</strong> — закрытый клуб.</li>
+              <li>Главы 6–10 «Тёмного рыцаря» — война, инстинкт, фильтр, цифровой гарем, тело, Орден.</li>
+              <li>Дневник экспериментов — что я пробовал сам, без прикрас.</li>
+              <li>Личное общение — вопросы, разборы, обратная связь.</li>
+            </ul>
+          </div>
 
-          <div class="final-subtitle">Что остаётся бесплатно:</div>
-          <ul class="final-list">
-            <li>Канал работает. Я продолжаю публиковать посты.</li>
-            <li>Mini App работает и будет дорабатываться.</li>
-            <li>Ты можешь взаимодействовать со мной и без клуба.</li>
-          </ul>
+          <div class="victory-section">
+            <h3 class="victory-section-title">Что остаётся бесплатно</h3>
+            <ul class="victory-list">
+              <li>Канал «Фокус и Чилл» — как раньше.</li>
+              <li>Mini App — главы, дневник, цепь. Всё на месте.</li>
+            </ul>
+          </div>
 
-          <div class="final-subtitle">Что в планах (без сроков):</div>
-          <p class="final-intro">Кастомизация профиля, цвета, фон, заставка, ранги. Всё будет. Но когда — не знаю.</p>
+          <div class="victory-honest">
+            <p>Я не стригу деньги. Мне нужна репутация. Хочешь в клуб — иди. Не хочешь — оставайся здесь, бесплатно. Оба пути нормальные.</p>
+          </div>
 
-          <p class="final-position">Моя позиция:<br>Я не стригу деньги. Мне нужна репутация. Хочешь — бери. Не хочешь — не бери. Я не заставляю.</p>
-
-          <div class="final-buttons">
-            <button class="btn btn--primary" onclick="openTelegramLink('https://t.me/focuschill_bot?start=full_version')">Да, мне интересно</button>
+          <div class="victory-buttons">
+            <button class="btn btn--primary" onclick="openTelegramLink('https://t.me/focuschill_bot?start=full_version')">Хочу в клуб</button>
             <button class="btn btn--secondary" onclick="switchTab('view-home')">Вернуться на главную</button>
           </div>
         </div>
