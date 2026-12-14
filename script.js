@@ -287,9 +287,22 @@ function renderChapterList() {
   });
 }
 
-function calculateRank() {
-  const { current, next } = getLevel(xp);
-  return { title: current.title, motto: current.motto, score: xp, nextThreshold: next ? next.xp : null };
+const RANKS = [
+  { name: 'Новичок',    min: 0,    motto: 'Ты здесь. Начало положено. Не сливайся.' },
+  { name: 'Оруженосец', min: 100,  motto: 'Первый шаг сделан. Путь начался.' },
+  { name: 'Страж',      min: 250,  motto: 'Ты держишь оборону. Не сдавай.' },
+  { name: 'Воин',       min: 350,  motto: 'Дисциплина — твоё оружие. Ты в бою.' },
+  { name: 'Рыцарь',     min: 700,  motto: 'Ты построил систему. Теперь строй империю.' },
+  { name: 'Мастер',     min: 1200, motto: 'Мастерство — это привычка. Ты её выковал.' },
+  { name: 'Легенда',    min: 2000, motto: 'Ты — легенда. Не останавливайся.' }
+];
+
+function getRank(currentXp) {
+  let idx = 0;
+  for (let i = RANKS.length - 1; i >= 0; i--) {
+    if (currentXp >= RANKS[i].min) { idx = i; break; }
+  }
+  return { rank: RANKS[idx], next: RANKS[idx + 1] || null, index: idx };
 }
 
 function getStreak(dates) {
@@ -355,6 +368,62 @@ function getLevel(currentXp) {
 function addXp(amount) {
   xp += amount;
   saveToCloud('dk_xp', xp);
+}
+
+function renderXp(currentXp) {
+  const { rank, next } = getRank(currentXp);
+  document.getElementById('xpChipValue').textContent = currentXp;
+  document.getElementById('xpRankName').textContent = rank.name;
+  const amountEl = document.getElementById('xpAmount');
+  const fillEl = document.getElementById('xpBarFill');
+  if (!next) {
+    amountEl.textContent = 'MAX';
+    amountEl.classList.add('is-max');
+    fillEl.style.width = '100%';
+  } else {
+    amountEl.textContent = `${currentXp} / ${next.min} XP`;
+    amountEl.classList.remove('is-max');
+    const progress = (currentXp - rank.min) / (next.min - rank.min) * 100;
+    fillEl.style.width = Math.min(100, Math.max(0, progress)) + '%';
+  }
+  document.getElementById('xpMotto').textContent = rank.motto;
+}
+
+function showXpToast(amount, source) {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast toast--xp';
+  el.innerHTML = `<span class="toast-xp-value">+${amount} XP</span><span class="toast-xp-label">· ${source}</span>`;
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, 2500);
+}
+
+function showLevelUpToast(rankName) {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast toast--levelup';
+  el.innerHTML = `<span class="toast-levelup-icon">▲</span><span class="toast-levelup-text">Новое звание: <strong>${rankName}</strong></span>`;
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, 2800);
+}
+
+function addXp(amount, source) {
+  const oldRankName = getRank(xp).rank.name;
+  xp += amount;
+  saveToCloud('dk_xp', xp);
+  renderXp(xp);
+  showXpToast(amount, source);
+  const newRankName = getRank(xp).rank.name;
+  if (newRankName !== oldRankName) {
+    setTimeout(() => {
+      showLevelUpToast(newRankName);
+      const rankEl = document.getElementById('xpRankName');
+      rankEl.classList.add('flash');
+      setTimeout(() => rankEl.classList.remove('flash'), 1300);
+    }, 500);
+  }
 }
 
 
