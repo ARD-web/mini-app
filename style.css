@@ -148,8 +148,6 @@ p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
 .profile-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
 .profile-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--accent-dim); border: 1px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
 .profile-info h2 { margin-bottom: 2px; }
-.profile-rank { font-size: 13px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
-.profile-motto { font-size: 13px; color: var(--text-muted); font-style: italic; }
 
 .chain-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 24px; }
 .chain-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
