@@ -442,11 +442,10 @@ function renderProfileUI() {
   const chaptersRead = readProgress.filter(id => id <= 5).length;
   document.getElementById('stat-read').innerText = chaptersRead;
   document.getElementById('progress-bar').style.width = `${(Math.min(chaptersRead, 5) / 5) * 100}%`;
+  renderXp(xp);
+  const daysEl = document.getElementById('ui-days');
+  if (daysEl) daysEl.textContent = `${chainData.dates.length} дней в пути`;
 
-    const rank = calculateRank();
-  document.getElementById('ui-rank').innerText = `${rank.title} • ${chainData.dates.length} дней в пути`;
-  document.getElementById('ui-rank').innerText = `${rank.title} • ${chainData.dates.length} дней в пути`;
-  document.getElementById('ui-motto').innerText = rank.motto;
 
   renderChain(); renderCapsule(); renderHistory();
 }
