@@ -77,6 +77,8 @@ let selectedMark = 'up';
 let initDone = false;
 let showAllLogs = false;
 let unlockedBadges = [];
+let xp = 0;
+let flags = { actionDone: [], capsuleXpGiven: false, capsuleOpenXpGiven: false };
 
 function saveToCloud(key, value) {
   const strValue = JSON.stringify(value);
@@ -103,6 +105,11 @@ function loadAllData(callback) {
     chainData = JSON.parse(localStorage.getItem('dk_chain')) || { dates: [] };
     logsData = JSON.parse(localStorage.getItem('dk_logs')) || [];
     capsuleData = JSON.parse(localStorage.getItem('dk_capsule')) || null;
+        xp = Number(localStorage.getItem('dk_xp')) || 0;
+    try {
+      const savedFlags = JSON.parse(localStorage.getItem('dk_flags'));
+      if (savedFlags && typeof savedFlags === 'object') flags = savedFlags;
+    } catch (e) {}
     const savedBadges = JSON.parse(localStorage.getItem('dk_badges'));
     if (Array.isArray(savedBadges)) unlockedBadges = savedBadges;    
   } catch (e) {
@@ -114,7 +121,7 @@ function loadAllData(callback) {
     return;
   }
 
-  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges'];
+  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags'];
   tg.CloudStorage.getItems(keys, (err, res) => {
 
     if (!err && res) {
@@ -135,10 +142,15 @@ function loadAllData(callback) {
           const parsed = JSON.parse(res.dk_capsule);
           if (parsed) capsuleData = parsed;
         }
-        if (res.dk_badges) { // <--- ОШИБКА ЗДЕСЬ
+        if (res.dk_badges) {
           const parsed = JSON.parse(res.dk_badges);
           if (Array.isArray(parsed)) unlockedBadges = parsed;
     }
+            if (res.dk_xp) xp = Number(res.dk_xp) || 0;
+        if (res.dk_flags) {
+          const parsed = JSON.parse(res.dk_flags);
+          if (parsed && typeof parsed === 'object') flags = parsed;
+        }
       } catch (e) {
         console.error('CloudStorage parse error:', e);
       }
@@ -276,18 +288,8 @@ function renderChapterList() {
 }
 
 function calculateRank() {
-  const chaptersRead = readProgress.filter(id => id <= 5).length;
-  const chainCount = chainData.dates.length;
-  const failCount = logsData.filter(l => l.fail && l.fail.trim() !== '').length;
-  const score = (chaptersRead * 10) + chainCount + failCount;
-
-  let title = 'Новичок', motto = 'Ты здесь. Начало положено. Не сливайся.';
-  if (score >= 100) { title = 'Рыцарь'; motto = 'Ты построил систему. Теперь строй империю.'; }
-  else if (score >= 50) { title = 'Воин'; motto = 'Дисциплина — твоё оружие. Ты в бою.'; }
-  else if (score >= 25) { title = 'Страж'; motto = 'Ты держишь оборону. Не сдавай.'; }
-  else if (score >= 10) { title = 'Оруженосец'; motto = 'Первый шаг сделан. Путь начался.'; }
-
-  return { title, motto, score };
+  const { current, next } = getLevel(xp);
+  return { title: current.title, motto: current.motto, score: xp, nextThreshold: next ? next.xp : null };
 }
 
 function getStreak(dates) {
@@ -326,6 +328,35 @@ function renderChain() {
   }
   renderBadges();
 }
+
+
+const LEVELS = [
+  { xp: 0,    title: 'Новичок',    motto: 'Ты здесь. Начало положено. Не сливайся.' },
+  { xp: 50,   title: 'Оруженосец', motto: 'Первый шаг сделан. Путь начался.' },
+  { xp: 150,  title: 'Страж',      motto: 'Ты держишь оборону. Не сдавай.' },
+  { xp: 350,  title: 'Воин',       motto: 'Дисциплина — твоё оружие. Ты в бою.' },
+  { xp: 700,  title: 'Рыцарь',     motto: 'Ты построил систему. Теперь строй империю.' },
+  { xp: 1200, title: 'Мастер',     motto: 'Система работает. Ты управляешь ею.' },
+  { xp: 2000, title: 'Легенда',    motto: 'Ты стал тем, кем хотел. Теперь веди других.' }
+];
+
+function getLevel(currentXp) {
+  let current = LEVELS[0];
+  let next = LEVELS[1] || null;
+  for (let i = 0; i < LEVELS.length; i++) {
+    if (currentXp >= LEVELS[i].xp) {
+      current = LEVELS[i];
+      next = LEVELS[i + 1] || null;
+    }
+  }
+  return { current, next };
+}
+
+function addXp(amount) {
+  xp += amount;
+  saveToCloud('dk_xp', xp);
+}
+
 
 function renderBadges() {
   document.querySelectorAll('.chain-badge').forEach(badge => {
@@ -412,7 +443,8 @@ function renderProfileUI() {
   document.getElementById('stat-read').innerText = chaptersRead;
   document.getElementById('progress-bar').style.width = `${(Math.min(chaptersRead, 5) / 5) * 100}%`;
 
-  const rank = calculateRank();
+    const rank = calculateRank();
+  document.getElementById('ui-rank').innerText = `${rank.title} • ${chainData.dates.length} дней в пути`;
   document.getElementById('ui-rank').innerText = `${rank.title} • ${chainData.dates.length} дней в пути`;
   document.getElementById('ui-motto').innerText = rank.motto;
 
