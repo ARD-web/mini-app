@@ -21,7 +21,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
-
+<div class="toast-container" id="toastContainer"></div>
   <div class="app-container">
     
     <main class="main-content" id="main-scroll">
@@ -146,11 +146,24 @@
           <div class="profile-avatar" id="ui-avatar">Г</div>
           <div class="profile-info">
             <h2 id="ui-name">Гость</h2>
+            <div class="xp-chip">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span id="xpChipValue">0</span> XP</div>
+            <div id="ui-days" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
             <div class="profile-rank" id="ui-rank">Новичок • 0 дней в пути</div>
             <div class="profile-motto" id="ui-motto">Ты здесь. Начало положено. Не сливайся.</div>
           </div>
         </div>
-
+<div class="xp-block">
+  <div class="xp-block-header">
+    <div class="xp-rank-name" id="xpRankName">Новичок</div>
+    <div class="xp-amount" id="xpAmount">0 / 100 XP</div>
+  </div>
+  <div class="xp-bar">
+    <div class="xp-bar-fill" id="xpBarFill"></div>
+  </div>
+  <div class="xp-motto" id="xpMotto">Ты здесь. Начало положено. Не сливайся.</div>
+</div>
         <div class="chain-card">
           <div class="chain-top">
             <span class="chain-title">Цепь дисциплины</span>
