@@ -106,10 +106,16 @@ function loadAllData(callback) {
     logsData = JSON.parse(localStorage.getItem('dk_logs')) || [];
     capsuleData = JSON.parse(localStorage.getItem('dk_capsule')) || null;
         xp = Number(localStorage.getItem('dk_xp')) || 0;
-    try {
-      const savedFlags = JSON.parse(localStorage.getItem('dk_flags'));
-      if (savedFlags && typeof savedFlags === 'object') flags = savedFlags;
-    } catch (e) {}
+  try {
+    const savedFlags = JSON.parse(localStorage.getItem('dk_flags'));
+    if (savedFlags && typeof savedFlags === 'object') {
+    flags = {
+      actionDone: Array.isArray(savedFlags.actionDone) ? savedFlags.actionDone : [],
+      capsuleXpGiven: !!savedFlags.capsuleXpGiven,
+      capsuleOpenXpGiven: !!savedFlags.capsuleOpenXpGiven
+    };
+  }
+  } catch (e) {}
     const savedBadges = JSON.parse(localStorage.getItem('dk_badges'));
     if (Array.isArray(savedBadges)) unlockedBadges = savedBadges;    
   } catch (e) {
@@ -146,11 +152,17 @@ function loadAllData(callback) {
           const parsed = JSON.parse(res.dk_badges);
           if (Array.isArray(parsed)) unlockedBadges = parsed;
     }
-            if (res.dk_xp) xp = Number(res.dk_xp) || 0;
+        if (res.dk_xp) xp = Number(res.dk_xp) || 0;
         if (res.dk_flags) {
-          const parsed = JSON.parse(res.dk_flags);
-          if (parsed && typeof parsed === 'object') flags = parsed;
-        }
+        const parsed = JSON.parse(res.dk_flags);
+        if (parsed && typeof parsed === 'object') {
+        flags = {
+        actionDone: Array.isArray(parsed.actionDone) ? parsed.actionDone : [],
+        capsuleXpGiven: !!parsed.capsuleXpGiven,
+        capsuleOpenXpGiven: !!parsed.capsuleOpenXpGiven
+    };
+  }
+}
       } catch (e) {
         console.error('CloudStorage parse error:', e);
       }
@@ -343,36 +355,6 @@ function renderChain() {
 }
 
 
-const LEVELS = [
-  { xp: 0,    title: 'Новичок',    motto: 'Ты здесь. Начало положено. Не сливайся.' },
-  { xp: 50,   title: 'Оруженосец', motto: 'Первый шаг сделан. Путь начался.' },
-  { xp: 150,  title: 'Страж',      motto: 'Ты держишь оборону. Не сдавай.' },
-  { xp: 350,  title: 'Воин',       motto: 'Дисциплина — твоё оружие. Ты в бою.' },
-  { xp: 700,  title: 'Рыцарь',     motto: 'Ты построил систему. Теперь строй империю.' },
-  { xp: 1200, title: 'Мастер',     motto: 'Система работает. Ты управляешь ею.' },
-  { xp: 2000, title: 'Легенда',    motto: 'Ты стал тем, кем хотел. Теперь веди других.' }
-];
-
-function getLevel(currentXp) {
-  let current = LEVELS[0];
-  let next = LEVELS[1] || null;
-  for (let i = 0; i < LEVELS.length; i++) {
-    if (currentXp >= LEVELS[i].xp) {
-      current = LEVELS[i];
-      next = LEVELS[i + 1] || null;
-    }
-  }
-  return { current, next };
-}
-
-function addXp(amount) {
-  xp += amount;
-  saveToCloud('dk_xp', xp);
-}
-
-
-
-
 function renderBadges() {
   document.querySelectorAll('.chain-badge').forEach(badge => {
     const days = parseInt(badge.dataset.days, 10);
@@ -434,6 +416,7 @@ function saveReview() {
     chainData.dates.sort();
     saveToCloud('dk_chain', chainData);
     checkNewBadges(getStreak(chainData.dates));
+    addXp(10, 'Вечерний разбор');
   }
   
   logsData.unshift({ id: Date.now(), date: today, did: did || '—', fail: fail, mark: selectedMark });
@@ -492,7 +475,7 @@ function showLevelUpToast(rankName) {
   setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 350); }, 2800);
 }
 
-function addXp(amount, source) {
+function addXp(amount, source = 'XP') {
   const oldRankName = getRank(xp).rank.name;
   xp += amount;
   saveToCloud('dk_xp', xp);
@@ -589,6 +572,11 @@ function renderCapsule() {
   } else {
     const now = Date.now();
     if (now >= capsuleData.unlockAt) {
+      if (!flags.capsuleOpenXpGiven) {
+      addXp(15, 'Вскрытие капсулы');
+      flags.capsuleOpenXpGiven = true;
+      saveToCloud('dk_flags', flags);
+      }
       if (!capsuleOpenSent) {
         sendUseCapsule('open');
         capsuleOpenSent = true;
@@ -661,6 +649,12 @@ async function sealCapsule() {
     };
     
     saveToCloud('dk_capsule', capsuleData);
+    if (!flags.capsuleXpGiven) {
+    addXp(20, 'Запечатывание капсулы');
+    flags.capsuleXpGiven = true;
+    saveToCloud('dk_flags', flags);}
+    flags.capsuleOpenXpGiven = false;
+    saveToCloud('dk_flags', flags);
     capsuleOpenSent = false;
 
     sendUseCapsule('save');
@@ -730,6 +724,7 @@ function markAsRead() {
     readProgress.push(currentChapterId);
     saveToCloud('readProgress', readProgress);
     renderChapterList(); updateHomeScreen(); renderProfileUI();
+    addXp(15, 'Прочтение главы');
   }
   document.getElementById('btn-mark-read').classList.add('hidden');
   const chapter = CHAPTERS.find(c => c.id === currentChapterId);
@@ -742,6 +737,11 @@ function markAsRead() {
 
 function completeAction() {
   hapticFeedback();
+  if (!flags.actionDone.includes(currentChapterId)) {
+    addXp(5, 'Выполнение действия');
+    flags.actionDone.push(currentChapterId);
+    saveToCloud('dk_flags', flags);
+  }
   const btn = document.querySelector('#reader-action-block button');
   const originalText = btn.innerHTML;
   btn.innerHTML = 'Выполнено ✓'; btn.style.background = 'var(--success)'; btn.style.color = '#FFF'; btn.style.borderColor = 'var(--success)';
@@ -828,7 +828,6 @@ function aiSave() {
   try { localStorage.setItem(AI_HIST_KEY, JSON.stringify(aiHistory.slice(-30))); } catch (e) {}
 }
 
-// Вспомогательная функция для получения элементов (чтобы не дублировать getElementById)
 const getAiDom = () => ({
   sec: document.getElementById('view-ai'),
   input: document.getElementById('ai-native-input'),
@@ -866,7 +865,6 @@ async function aiSend(preset) {
   add('ai-u', q);
   const b = add('ai-a', 'печатает...');
 
-  // Убрали aiHistory.push юзера отсюда. Теперь мы пушим только при успехе.
   
   aiAbort = new AbortController();
   let replyText = '';
@@ -883,7 +881,6 @@ async function aiSend(preset) {
       signal: aiAbort.signal
     });
 
-    // --- НОВЫЙ БЛОК ОБРАБОТКИ СТАТУСОВ ---
     if (!response.ok) {
       if (response.status === 429) {
         replyText = 'Слишком много запросов. Подожди минуту.';
@@ -897,17 +894,14 @@ async function aiSend(preset) {
       
       if (dom.status) dom.status.textContent = replyText;
       b.textContent = replyText;
-      return; // Выходим, НЕ кидаем ошибку, чтобы не попасть в catch
+      return;
     }
 
-    // Если всё ок — парсим JSON и пушим в историю
     const data = await response.json();
     replyText = (data.reply || data.text || '').trim();
-    
     if (!replyText) {
-      replyText = typeof aiDemoReply === 'function' ? aiDemoReply(q) : 'Не удалось получить ответ.';
-    }
-
+    replyText = 'Не удалось получить ответ.';
+     }
     aiHistory.push({ role: 'user', content: q });
     aiHistory.push({ role: 'assistant', content: replyText });
     aiSave();
@@ -926,7 +920,6 @@ async function aiSend(preset) {
     aiAbort = null;
     if (dom.sendB) dom.sendB.style.display = '';
     if (dom.stopB) dom.stopB.style.display = 'none';
-    // ВАЖНО: не перезаписываем статус в finally, чтобы сообщение об ошибке осталось на экране
   }
 
   b.textContent = replyText;
@@ -985,23 +978,15 @@ document.addEventListener('DOMContentLoaded', aiInit);
 aiInit();
 
 
-// ==========================================
-// ОБРАБОТКА URL-ПАРАМЕТРА TAB (для пуш-уведомлений)
-// ==========================================
+
 function handleUrlTab() {
-  // 1. Получаем строку параметров из URL (например, "?tab=profile")
   const params = new URLSearchParams(window.location.search);
   
-  // 2. Достаем значение параметра 'tab'
   const tab = params.get('tab');
   
-  // 3. Проверяем, что параметр существует и он валидный
   if (tab && ['profile', 'materials', 'main'].includes(tab)) {
-    // 4. Формируем правильный ID секции (например, "view-profile")
     const targetId = 'view-' + tab;
     
-    // 5. Вызываем нашу функцию switchTab с правильным ID
-    // Добавляем небольшую задержку, чтобы DOM и Telegram WebApp успели инициализироваться
     setTimeout(() => {
       if (typeof switchTab === 'function') {
         switchTab(targetId);
@@ -1010,5 +995,4 @@ function handleUrlTab() {
   }
 }
 
-// Запускаем проверку после загрузки страницы
 document.addEventListener('DOMContentLoaded', handleUrlTab);
