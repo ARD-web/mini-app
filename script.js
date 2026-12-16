@@ -978,15 +978,11 @@ document.addEventListener('DOMContentLoaded', aiInit);
 aiInit();
 
 
-
 function handleUrlTab() {
   const params = new URLSearchParams(window.location.search);
-  
   const tab = params.get('tab');
-  
   if (tab && ['profile', 'materials', 'main'].includes(tab)) {
     const targetId = 'view-' + tab;
-    
     setTimeout(() => {
       if (typeof switchTab === 'function') {
         switchTab(targetId);
