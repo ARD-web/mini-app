@@ -702,7 +702,8 @@ p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
   justify-content: space-between;
   width: 100%;
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  box-shadow: 0 0 10px 1px var(--accent);
+  border: 1px solid ;
   border-radius: 16px;
   padding: 16px 20px;
   margin-bottom: 16px;
@@ -856,4 +857,48 @@ p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
   margin: 0;
   text-align: left;
   max-width: none;
+}
+
+/* ==========================================
+   НЕОНОВОЕ СВЕЧЕНИЕ КАРТОЧЕК-ССЫЛОК (stats / junior)
+   ========================================== */
+.stats-link-card {
+  position: relative;
+  border: 1px solid rgba(0, 191, 255, 0.22);
+  box-shadow:
+    0 0 0 1px rgba(0, 191, 255, 0.12),
+    0 0 18px rgba(0, 191, 255, 0.18),
+    0 0 36px rgba(0, 191, 255, 0.06);
+  animation: linkGlow 3s ease-in-out infinite;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.1s ease;
+}
+
+@keyframes linkGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(0, 191, 255, 0.12),
+      0 0 18px rgba(0, 191, 255, 0.18),
+      0 0 36px rgba(0, 191, 255, 0.06);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(0, 191, 255, 0.22),
+      0 0 24px rgba(0, 191, 255, 0.26),
+      0 0 48px rgba(0, 191, 255, 0.10);
+  }
+}
+
+.stats-link-card:hover,
+.stats-link-card:active {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px rgba(0, 191, 255, 0.35),
+    0 0 28px rgba(0, 191, 255, 0.40),
+    0 0 60px rgba(0, 191, 255, 0.15);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stats-link-card {
+    animation: none;
+  }
 }
