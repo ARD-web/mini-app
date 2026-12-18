@@ -199,6 +199,16 @@
     </div>
         </div>
 
+    <button class="stats-link-card" onclick="openStats()">
+    <span>📊 Статистика</span>
+    <span class="stats-link-arrow">→</span>
+   </button>
+
+   <button class="stats-link-card" onclick="openJunior()">
+  <span>📓 Дневник Junior</span>
+  <span class="stats-link-arrow">→</span>
+</button>
+
         <div class="progress-card">
           <span class="progress-text">Прочитано: <span id="stat-read">0</span> из 5</span>
           <div class="progress-bar-mini"><div class="progress-bar-fill" id="progress-bar"></div></div>
@@ -225,6 +235,7 @@
           <div class="history-list" id="history-list"></div>
           <button class="history-show-more hidden" id="history-show-more" onclick="toggleShowAllLogs()"></button>
         </div>
+
       </section>
 
       <section id="view-support" class="view">
@@ -270,6 +281,103 @@
           <button id="btn-full-version" class="btn btn--primary hidden" onclick="openTelegramLink('https://t.me/focuschill_bot?start=full_version')">Открыть полную версию</button>
         </div>
       </section>
+
+
+      <section id="view-stats" class="view">
+
+<header class="subscreen-header">
+  <button class="subscreen-back" onclick="closeStats()" aria-label="Назад">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div class="subscreen-header-info">
+    <span class="stats-eyebrow">Твой путь</span>
+    <h1 class="stats-title">Статистика</h1>
+  </div>
+</header>
+
+  <!-- Блок 1: Стрик -->
+  <div class="stats-card stats-streak-card">
+    <div class="stats-streak-main">
+      <span class="stats-streak-num" id="statStreakNum">0</span>
+      <span class="stats-streak-label">дней подряд</span>
+    </div>
+    <div class="stats-streak-extras">
+      <div class="stats-extra">
+        <span class="stats-extra-num" id="statMaxStreak">0</span>
+        <span class="stats-extra-label">рекорд</span>
+      </div>
+      <div class="stats-extra">
+        <span class="stats-extra-num" id="statTotalDays">0</span>
+        <span class="stats-extra-label">всего</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Блок 2: Календарь -->
+  <div class="stats-card">
+    <div class="stats-card-title" id="statsCalendarTitle">Цепь за месяц</div>
+    <div class="stats-weekdays">
+      <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+    </div>
+    <div class="stats-calendar" id="statsCalendar"></div>
+    <div class="stats-legend">
+      <span class="legend-item">
+        <span class="legend-dot legend-dot--done"></span> разбор был
+      </span>
+      <span class="legend-item">
+        <span class="legend-dot legend-dot--missed"></span> пропущено
+      </span>
+    </div>
+  </div>
+
+  <!-- Блок 3: Главы -->
+  <div class="stats-card">
+    <div class="stats-card-title">Прогресс по главам</div>
+    <div class="stats-chapters" id="statsChapters"></div>
+    <div class="stats-chapters-summary" id="statsChaptersSummary">0 из 5 глав</div>
+  </div>
+
+</section>
+
+<section id="view-junior" class="view">
+
+<header class="subscreen-header">
+  <button class="subscreen-back" onclick="closeJunior()" aria-label="Назад">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div class="subscreen-header-info">
+    <h1 class="junior-screen-title">📓 Дневник Junior</h1>
+    <p class="junior-screen-hint">Здесь — мысли, а не отчёт. Разбор — коротко о дне. Дневник — глубоко о себе.</p>
+  </div>
+</header>
+
+  <div class="junior-card">
+    <div class="junior-header">
+      <h3 class="junior-title">Мысли</h3>
+      <span class="junior-count" id="juniorCount">(0)</span>
+    </div>
+
+    <textarea
+      id="juniorTextarea"
+      class="junior-textarea"
+      placeholder="О чём ты думаешь?"
+      maxlength="200"
+      rows="3"
+    ></textarea>
+
+    <button class="btn btn--primary" onclick="saveJuniorNote()">Записать мысль</button>
+
+    <div class="junior-divider" id="juniorDivider" style="display: none;"></div>
+
+    <div class="junior-notes" id="juniorNotes"></div>
+
+    <div class="junior-empty" id="juniorEmpty">
+      <p>Пока ни одной записи</p>
+      <p class="junior-empty-sub">Это нормально. Мысли приходят, когда готовы.</p>
+    </div>
+  </div>
+
+</section>
 
     </main>
 

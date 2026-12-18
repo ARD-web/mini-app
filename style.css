@@ -560,3 +560,300 @@ p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
 }
 .toast-levelup-icon { font-size: 14px; }
 .toast-levelup-text strong { font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* ==========================================
+   ДНЕВНИК JUNIOR (v1.5.2)
+   ========================================== */
+.junior-card {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.junior-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+}
+.junior-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0;
+}
+.junior-count {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.junior-textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 12px 16px;
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+  margin-bottom: 12px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  scroll-margin-bottom: 120px;
+}
+.junior-textarea::placeholder { color: var(--text-muted); font-style: italic; }
+.junior-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.junior-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 20px 0 16px;
+}
+.junior-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.junior-note {
+  background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 14px 16px;
+  animation: juniorNoteIn 0.35s ease;
+}
+@keyframes juniorNoteIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.junior-note-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.junior-note-date {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.junior-note-delete {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: color 0.2s ease;
+}
+.junior-note-delete:hover,
+.junior-note-delete:active { color: var(--danger); }
+.junior-note-text {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-reader);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.junior-empty { text-align: center; padding: 20px 0 4px; }
+.junior-empty p {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.5;
+}
+.junior-empty-sub { margin-top: 4px; font-size: 13px; opacity: 0.8; }
+
+/* ==========================================
+   ЭКРАН ДНЕВНИК JUNIOR (v1.5.2 screen)
+   ========================================== */
+.junior-screen-header {
+  margin-bottom: 20px;
+  text-align: center;
+}
+.junior-screen-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 10px;
+  letter-spacing: -0.01em;
+}
+.junior-screen-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.5;
+  max-width: 320px;
+  margin: 0 auto;
+}
+/* ==========================================
+   СТАТИСТИКА (v1.5.3)
+   ========================================== */
+.stats-link-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.1s ease;
+}
+.stats-link-card:active { transform: scale(0.98); }
+.stats-link-card:hover { border-color: var(--accent); color: var(--accent); }
+.stats-link-arrow { color: var(--accent); font-size: 18px; }
+
+.stats-header { margin-bottom: 24px; text-align: center; }
+.stats-eyebrow {
+  display: inline-block; margin-bottom: 10px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--accent);
+}
+.stats-title {
+  font-size: 24px; font-weight: 800; color: var(--text-main);
+  letter-spacing: -0.01em; line-height: 1.2;
+}
+
+.stats-card { background: var(--bg-card); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+.stats-card-title {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 16px;
+}
+
+.stats-streak-card { padding: 28px 20px; text-align: center; position: relative; overflow: hidden; }
+.stats-streak-card::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.6;
+}
+.stats-streak-main { margin-bottom: 20px; }
+.stats-streak-num {
+  display: block; font-size: 56px; font-weight: 800; line-height: 1;
+  color: var(--accent); letter-spacing: -0.03em; margin-bottom: 8px;
+  font-variant-numeric: tabular-nums; text-shadow: 0 0 24px rgba(0, 191, 255, 0.3);
+}
+.stats-streak-label { font-size: 14px; color: var(--text-muted); font-style: italic; }
+.stats-streak-extras {
+  display: flex; justify-content: center; gap: 40px;
+  padding-top: 20px; border-top: 1px solid var(--border);
+}
+.stats-extra { text-align: center; }
+.stats-extra-num {
+  display: block; font-size: 20px; font-weight: 700; color: var(--text-main);
+  margin-bottom: 4px; font-variant-numeric: tabular-nums;
+}
+.stats-extra-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+.stats-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 8px; }
+.stats-weekdays span {
+  text-align: center; font-size: 10px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-muted); opacity: 0.7;
+}
+.stats-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 16px; }
+.cal-cell {
+  aspect-ratio: 1; border-radius: 10px; display: flex; align-items: center;
+  justify-content: center; font-size: 12px; font-weight: 700;
+  font-variant-numeric: tabular-nums; transition: all 0.2s ease;
+}
+.cal-cell--empty { background: transparent; border: none; }
+.cal-cell--done {
+  background: var(--accent); border: none; color: #0A0A0A;
+  box-shadow: 0 0 12px rgba(0, 191, 255, 0.4);
+}
+.cal-cell--today { background: var(--bg-main); border: 1.5px dashed var(--accent); color: var(--accent); }
+.cal-cell--future { background: transparent; border: 1px solid rgba(255,255,255,0.04); color: rgba(161,161,170,0.3); }
+.cal-cell--missed { background: var(--bg-main); border: 1px solid var(--border); color: var(--text-muted); }
+
+.stats-legend { display: flex; justify-content: center; gap: 20px; padding-top: 12px; border-top: 1px solid var(--border); }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend-dot--done { background: var(--accent); }
+.legend-dot--missed { background: var(--bg-main); border: 1px solid var(--border); }
+
+.stats-chapters { display: flex; justify-content: center; gap: 12px; margin-bottom: 16px; }
+.stats-chapter {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.15); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; transition: all 0.3s ease;
+  font-variant-numeric: tabular-nums;
+}
+.stats-chapter.read {
+  background: var(--accent); border-color: var(--accent); color: #0A0A0A;
+  box-shadow: 0 0 12px rgba(0, 191, 255, 0.4);
+}
+.stats-chapters-summary { text-align: center; font-size: 13px; color: var(--text-muted); font-style: italic; }
+
+@media (max-width: 400px) {
+  .stats-calendar, .stats-weekdays { gap: 4px; }
+  .stats-streak-num { font-size: 48px; }
+  .stats-streak-extras { gap: 28px; }
+}
+
+/* ==========================================
+   ШАПКА ПОДСЕКЦИИ (stats / junior / reader-like)
+   ========================================== */
+.subscreen-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.subscreen-back {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-left: -4px;
+}
+.subscreen-back:active {
+  transform: scale(0.94);
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.subscreen-header-info {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.subscreen-header .stats-title,
+.subscreen-header .junior-screen-title {
+  font-size: 20px;
+  margin: 0 0 4px;
+  text-align: left;
+}
+.subscreen-header .stats-eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  text-align: left;
+}
+.subscreen-header .junior-screen-hint {
+  margin: 0;
+  text-align: left;
+  max-width: none;
+}

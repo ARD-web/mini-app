@@ -79,6 +79,10 @@ let showAllLogs = false;
 let unlockedBadges = [];
 let xp = 0;
 let flags = { actionDone: [], capsuleXpGiven: false, capsuleOpenXpGiven: false };
+let juniorNotes = [];
+const JUNIOR_MAX_NOTES = 15;
+const JUNIOR_MAX_TEXT = 200;
+const JUNIOR_MAX_SIZE = 3800;
 
 function saveToCloud(key, value) {
   const strValue = JSON.stringify(value);
@@ -101,6 +105,10 @@ function removeFromCloud(key) {
 
 function loadAllData(callback) {
   try {
+      try {
+      const savedJunior = JSON.parse(localStorage.getItem('dk_junior'));
+      if (Array.isArray(savedJunior)) juniorNotes = savedJunior;
+    } catch (e) {}
     readProgress = JSON.parse(localStorage.getItem('readProgress')) || [];
     chainData = JSON.parse(localStorage.getItem('dk_chain')) || { dates: [] };
     logsData = JSON.parse(localStorage.getItem('dk_logs')) || [];
@@ -127,7 +135,7 @@ function loadAllData(callback) {
     return;
   }
 
-  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags'];
+  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior'];
   tg.CloudStorage.getItems(keys, (err, res) => {
 
     if (!err && res) {
@@ -163,6 +171,10 @@ function loadAllData(callback) {
     };
   }
 }
+        if (res.dk_junior) {
+          const parsed = JSON.parse(res.dk_junior);
+          if (Array.isArray(parsed)) juniorNotes = parsed;
+        }
       } catch (e) {
         console.error('CloudStorage parse error:', e);
       }
@@ -238,6 +250,14 @@ function init() {
   renderProfileUI();
   
   document.querySelectorAll('.input-field').forEach(input => {
+    input.addEventListener('focus', () => {
+      setTimeout(() => {
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
+    });
+  });
+
+    document.querySelectorAll('.input-field, .junior-textarea').forEach(input => {
     input.addEventListener('focus', () => {
       setTimeout(() => {
         input.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -325,6 +345,25 @@ function getStreak(dates) {
     if (dates.includes(k)) { streak++; d.setDate(d.getDate() - 1); } else break;
   }
   return streak;
+}
+
+
+function getMaxStreak(dates) {
+  if (!dates || dates.length === 0) return 0;
+  const sorted = [...dates].sort();
+  let max = 1, current = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = new Date(sorted[i - 1] + 'T00:00:00');
+    const curr = new Date(sorted[i] + 'T00:00:00');
+    const diffDays = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+    if (diffDays === 1) {
+      current++;
+      if (current > max) max = current;
+    } else if (diffDays > 1) {
+      current = 1;
+    }
+  }
+  return max;
 }
 
 function renderChain() {
@@ -501,7 +540,7 @@ function renderProfileUI() {
   if (daysEl) daysEl.textContent = `${chainData.dates.length} дней в пути`;
 
 
-  renderChain(); renderCapsule(); renderHistory();
+    renderChain(); renderCapsule(); renderHistory(); 
 }
 
 function renderHistory() {
@@ -545,6 +584,161 @@ function renderHistory() {
   } else {
     showMoreBtn.classList.add('hidden');
   }
+}
+
+
+const STATS_MONTHS = ['январь','февраль','март','апрель','май','июнь',
+                      'июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+
+function renderStatsStreak() {
+  const streak = getStreak(chainData.dates);
+  const maxStreak = getMaxStreak(chainData.dates);
+  const total = chainData.dates.length;
+  document.getElementById('statStreakNum').textContent = streak;
+  document.getElementById('statMaxStreak').textContent = maxStreak;
+  document.getElementById('statTotalDays').textContent = total;
+}
+
+function renderStatsCalendar() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const todayStr = getTodayKey();
+
+  document.getElementById('statsCalendarTitle').textContent =
+    `Цепь за ${STATS_MONTHS[month]} ${year}`;
+
+  const firstDay = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  let firstWeekday = firstDay.getDay();
+  firstWeekday = (firstWeekday + 6) % 7;
+
+  const grid = document.getElementById('statsCalendar');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < firstWeekday; i++) {
+    const el = document.createElement('div');
+    el.className = 'cal-cell cal-cell--empty';
+    grid.appendChild(el);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const isDone = chainData.dates.includes(dateStr);
+    const isToday = dateStr === todayStr;
+    const isFuture = dateStr > todayStr;
+
+    let cellState = 'missed';
+    if (isDone) cellState = 'done';
+    else if (isToday) cellState = 'today';
+    else if (isFuture) cellState = 'future';
+
+    const el = document.createElement('div');
+    el.className = `cal-cell cal-cell--${cellState}`;
+    el.textContent = day;
+    grid.appendChild(el);
+  }
+}
+
+function renderStatsChapters() {
+  const container = document.getElementById('statsChapters');
+  container.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const el = document.createElement('div');
+    el.className = 'stats-chapter' + (readProgress.includes(i) ? ' read' : '');
+    el.textContent = i;
+    container.appendChild(el);
+  }
+  const readCount = readProgress.filter(id => id <= 5).length;
+  document.getElementById('statsChaptersSummary').textContent = `${readCount} из 5 глав`;
+}
+
+function renderStats() {
+  renderStatsStreak();
+  renderStatsCalendar();
+  renderStatsChapters();
+}
+
+function saveJunior(notes) {
+  while (notes.length > 0 && JSON.stringify(notes).length > JUNIOR_MAX_SIZE) {
+    notes.pop();
+    console.warn('Junior: trimmed oldest note (size limit)');
+  }
+  saveToCloud('dk_junior', notes);
+}
+
+function renderJunior() {
+  const container = document.getElementById('juniorNotes');
+  const emptyEl = document.getElementById('juniorEmpty');
+  const countEl = document.getElementById('juniorCount');
+  const dividerEl = document.getElementById('juniorDivider');
+  if (!container || !emptyEl || !countEl || !dividerEl) return;
+
+  countEl.textContent = `(${juniorNotes.length})`;
+  container.innerHTML = '';
+
+  if (juniorNotes.length === 0) {
+    emptyEl.style.display = 'block';
+    dividerEl.style.display = 'none';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  dividerEl.style.display = 'block';
+
+  juniorNotes.forEach(note => {
+    const el = document.createElement('div');
+    el.className = 'junior-note';
+
+    const dateStr = new Date(note.id).toLocaleString('ru-RU', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+
+    el.innerHTML = `
+      <div class="junior-note-head">
+        <span class="junior-note-date">${dateStr}</span>
+        <button class="junior-note-delete" onclick="deleteJuniorNote(${note.id})" aria-label="Удалить">×</button>
+      </div>
+      <div class="junior-note-text"></div>
+    `;
+
+    el.querySelector('.junior-note-text').textContent = note.text;
+    container.appendChild(el);
+  });
+}
+
+function saveJuniorNote() {
+  hapticFeedback();
+  const textarea = document.getElementById('juniorTextarea');
+  if (!textarea) return;
+  const text = textarea.value.trim();
+  if (!text) { showToast('Напиши хотя бы одну мысль'); return; }
+
+  juniorNotes.unshift({
+    id: Date.now(),
+    text: text.substring(0, JUNIOR_MAX_TEXT)
+  });
+
+  while (juniorNotes.length > JUNIOR_MAX_NOTES) {
+    juniorNotes.pop();
+  }
+
+  saveJunior(juniorNotes);
+  renderJunior();
+
+  textarea.value = '';
+  textarea.blur();
+  showToast('Записано');
+}
+
+function deleteJuniorNote(id) {
+  hapticFeedback();
+  juniorNotes = juniorNotes.filter(n => n.id !== id);
+  saveJunior(juniorNotes);
+  renderJunior();
 }
 
 function toggleShowAllLogs() {
@@ -782,13 +976,45 @@ function continueReading() {
   openReader(nextChapterId);
 }
 
+function openStats() {
+  switchTab('view-stats');
+  renderStats();
+  if (tg) tg.BackButton.show();
+}
+
+function closeStats() {
+  switchTab('view-profile');
+  if (tg) tg.BackButton.hide();
+}
+function openJunior() {
+  switchTab('view-junior');
+  renderJunior();
+  if (tg) tg.BackButton.show();
+}
+
+function closeJunior() {
+  switchTab('view-profile');
+  if (tg) tg.BackButton.hide();
+}
+
 function switchTab(targetId) {
   const targetView = document.getElementById(targetId);
   
   if (!targetView) {
     console.error('switchTab: элемент не найден —', targetId);
     showToast('Ошибка навигации');
+      if (targetId === 'view-stats') renderStats();
+
+  if (targetId === 'view-stats') renderStats();
+  if (targetId === 'view-junior') renderJunior();
+
+  if (tg) {
+    if (targetId !== 'view-stats' && targetId !== 'view-reader' && targetId !== 'view-junior') {
+      tg.BackButton.hide();
+    }
+  }
     return;
+
   }
 
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -800,7 +1026,19 @@ function switchTab(targetId) {
   if (targetId === 'view-profile') renderProfileUI();
 }
 
-if (tg) { tg.BackButton.onClick(() => { closeReader(); }); }
+if (tg) {
+  tg.BackButton.onClick(() => {
+    const active = document.querySelector('.view.active');
+    if (!active) return;
+    if (active.id === 'view-reader') {
+      closeReader();
+    } else if (active.id === 'view-stats') {
+      closeStats();
+    } else if (active.id === 'view-junior') {
+      closeJunior();
+    }
+  });
+}
 
 const safeInit = () => {
   if (initDone) return;
