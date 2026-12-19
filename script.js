@@ -80,6 +80,7 @@ let unlockedBadges = [];
 let xp = 0;
 let flags = { actionDone: [], capsuleXpGiven: false, capsuleOpenXpGiven: false };
 let juniorNotes = [];
+let dkEvents = [];
 const JUNIOR_MAX_NOTES = 15;
 const JUNIOR_MAX_TEXT = 200;
 const JUNIOR_MAX_SIZE = 3800;
@@ -109,6 +110,12 @@ function loadAllData(callback) {
       const savedJunior = JSON.parse(localStorage.getItem('dk_junior'));
       if (Array.isArray(savedJunior)) juniorNotes = savedJunior;
     } catch (e) {}
+
+      try {
+      const savedEvents = JSON.parse(localStorage.getItem('dk_events'));
+      if (Array.isArray(savedEvents)) dkEvents = savedEvents;
+    } catch (e) {}
+
     readProgress = JSON.parse(localStorage.getItem('readProgress')) || [];
     chainData = JSON.parse(localStorage.getItem('dk_chain')) || { dates: [] };
     logsData = JSON.parse(localStorage.getItem('dk_logs')) || [];
@@ -124,6 +131,7 @@ function loadAllData(callback) {
     };
   }
   } catch (e) {}
+
     const savedBadges = JSON.parse(localStorage.getItem('dk_badges'));
     if (Array.isArray(savedBadges)) unlockedBadges = savedBadges;    
   } catch (e) {
@@ -135,7 +143,7 @@ function loadAllData(callback) {
     return;
   }
 
-  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior'];
+  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior', 'dk_events'];
   tg.CloudStorage.getItems(keys, (err, res) => {
 
     if (!err && res) {
@@ -175,6 +183,10 @@ function loadAllData(callback) {
           const parsed = JSON.parse(res.dk_junior);
           if (Array.isArray(parsed)) juniorNotes = parsed;
         }
+         if (res.dk_events) {
+          const parsed = JSON.parse(res.dk_events);
+          if (Array.isArray(parsed)) dkEvents = parsed;
+        }
       } catch (e) {
         console.error('CloudStorage parse error:', e);
       }
@@ -191,9 +203,9 @@ function loadAllData(callback) {
 }
 
 const BADGES = [
-  { days: 7,   desc: "Первая неделя. Бейдж останется с тобой." },
-  { days: 30,  desc: "Месяц силы. Бейдж останется с тобой." },
-  { days: 100, desc: "Легенда. Сто дней дисциплины. Этот бейдж останется с тобой навсегда." }
+  { days: 7,   icon: '🔥', desc: "Первая неделя. Бейдж останется с тобой." },
+  { days: 30,  icon: '⚡', desc: "Месяц силы. Бейдж останется с тобой." },
+  { days: 100, icon: '👑', desc: "Легенда. Сто дней дисциплины. Этот бейдж останется с тобой навсегда." }
 ];
 
 const CHAPTERS = [
@@ -257,13 +269,6 @@ function init() {
     });
   });
 
-    document.querySelectorAll('.input-field, .junior-textarea').forEach(input => {
-    input.addEventListener('focus', () => {
-      setTimeout(() => {
-        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 300);
-    });
-  });
 }
 
 function openTelegramLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url, '_blank'); }
@@ -522,6 +527,7 @@ function addXp(amount, source = 'XP') {
   showXpToast(amount, source);
   const newRankName = getRank(xp).rank.name;
   if (newRankName !== oldRankName) {
+        logRankEvent(newRankName);
     setTimeout(() => {
       showLevelUpToast(newRankName);
       const rankEl = document.getElementById('xpRankName');
@@ -529,6 +535,17 @@ function addXp(amount, source = 'XP') {
       setTimeout(() => rankEl.classList.remove('flash'), 1300);
     }, 500);
   }
+}
+
+function logRankEvent(rankName) {
+  dkEvents.unshift({
+    id: Date.now(),
+    type: 'rank',
+    date: Date.now(),
+    payload: { rankName }
+  });
+  if (dkEvents.length > 50) dkEvents = dkEvents.slice(0, 50);
+  saveToCloud('dk_events', dkEvents);
 }
 
 function renderProfileUI() {
@@ -541,6 +558,162 @@ function renderProfileUI() {
 
 
     renderChain(); renderCapsule(); renderHistory(); 
+}
+
+function collectPathEvents() {
+  const events = [];
+  logsData.forEach(log => events.push({ type: 'review', mark: log.mark, dateKey: log.date, data: log }));
+  juniorNotes.forEach(note => {
+    const d = new Date(note.id);
+    events.push({ type: 'junior', dateKey: d.toISOString().slice(0, 10), data: note });
+  });
+  unlockedBadges.forEach(days => {
+    const dateKey = findBadgeDate(days);
+    if (dateKey) {
+      const badge = BADGES.find(b => b.days === days);
+      if (badge) events.push({ type: 'badge', dateKey, data: badge });
+    }
+  });
+  dkEvents.forEach(ev => {
+    if (ev.type === 'rank') {
+      const d = new Date(ev.date);
+      events.push({ type: 'rank', dateKey: d.toISOString().slice(0, 10), data: ev.payload });
+    }
+  });
+  return events;
+}
+
+function renderPathSummary() {
+  document.getElementById('sumDays').textContent = chainData.dates.length;
+  document.getElementById('sumNotes').textContent = juniorNotes.length;
+  document.getElementById('sumBadges').textContent = unlockedBadges.length;
+}
+
+function renderPathAchievements() {
+  const card = document.getElementById('achievementsCard');
+  const badgesEl = document.getElementById('achBadges');
+  const ranksEl = document.getElementById('achRanks');
+  const { index: currentRankIdx } = getRank(xp);
+  const earnedRanks = RANKS.slice(0, currentRankIdx + 1);
+  const earnedBadges = BADGES.filter(b => unlockedBadges.includes(b.days));
+
+  if (earnedRanks.length <= 1 && earnedBadges.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+
+  badgesEl.innerHTML = '';
+  if (earnedBadges.length > 0) {
+    badgesEl.style.display = 'flex';
+    earnedBadges.forEach(b => {
+      const el = document.createElement('span');
+      el.className = 'ach-badge';
+      el.textContent = b.icon || '★';
+      badgesEl.appendChild(el);
+    });
+  } else {
+    badgesEl.style.display = 'none';
+  }
+
+  ranksEl.innerHTML = '';
+  earnedRanks.forEach((r, idx) => {
+    const el = document.createElement('span');
+    el.className = 'ach-rank' + (idx === currentRankIdx ? ' ach-rank--current' : '');
+    el.textContent = r.name;
+    ranksEl.appendChild(el);
+  });
+}
+
+function renderPathEvent(ev) {
+  const el = document.createElement('div');
+
+  if (ev.type === 'review') {
+    const mark = ev.mark || 'neutral';
+    const cls = mark === 'up' ? 'event--up' : mark === 'down' ? 'event--down' : 'event--neutral';
+    const icon = mark === 'up' ? '▲' : mark === 'down' ? '▼' : '—';
+    const title = mark === 'up' ? 'День вверх' : mark === 'down' ? 'День вниз' : 'Ровно';
+    el.className = `event ${cls}`;
+    el.innerHTML = `
+      <div class="event-icon">${icon}</div>
+      <div class="event-body">
+        <div class="event-title">${title}</div>
+        ${ev.data.did && ev.data.did !== '—' ? `<div class="event-text"><span>Сделал:</span> ${escapeHtml(ev.data.did)}</div>` : ''}
+        ${ev.data.fail ? `<div class="event-text"><span>Слился:</span> ${escapeHtml(ev.data.fail)}</div>` : ''}
+      </div>
+    `;
+  }
+  else if (ev.type === 'junior') {
+    el.className = 'event event--junior';
+    el.innerHTML = `
+      <div class="event-icon">📓</div>
+      <div class="event-body">
+        <div class="event-title">Дневник Junior</div>
+        <div class="event-text event-text--clamp"></div>
+      </div>
+    `;
+    el.querySelector('.event-text--clamp').textContent = ev.data.text;
+  }
+  else if (ev.type === 'badge') {
+    el.className = 'event event--badge';
+    el.innerHTML = `
+      <div class="event-icon">${ev.data.icon || '★'}</div>
+      <div class="event-body">
+        <div class="event-title">Бейдж за ${ev.data.days} дней</div>
+        <div class="event-text">${escapeHtml(ev.data.desc)}</div>
+      </div>
+    `;
+  }
+  else if (ev.type === 'rank') {
+    const rankData = RANKS.find(r => r.name === ev.data.rankName);
+    el.className = 'event event--rank';
+    el.innerHTML = `
+      <div class="event-icon">▲</div>
+      <div class="event-body">
+        <div class="event-title">Новое звание</div>
+        <div class="event-text"><strong>${escapeHtml(ev.data.rankName)}</strong></div>
+        ${rankData && rankData.motto ? `<div class="event-motto">${escapeHtml(rankData.motto)}</div>` : ''}
+      </div>
+    `;
+  }
+  return el;
+}
+
+function renderPathTimeline() {
+  const container = document.getElementById('timeline');
+  container.innerHTML = '';
+  const events = collectPathEvents();
+
+  if (events.length === 0) {
+    container.innerHTML = `
+      <div class="timeline-empty">
+        <div class="timeline-empty-icon">🕰</div>
+        <div class="timeline-empty-title">Твой путь только начинается</div>
+        <div class="timeline-empty-text">Первый разбор, первая мысль, первый бейдж — всё появится здесь.</div>
+      </div>
+    `;
+    return;
+  }
+
+  const groups = {};
+  events.forEach(ev => {
+    if (!groups[ev.dateKey]) groups[ev.dateKey] = [];
+    groups[ev.dateKey].push(ev);
+  });
+
+  Object.keys(groups).sort().reverse().forEach(key => {
+    const dayHeader = document.createElement('div');
+    dayHeader.className = 'timeline-day';
+    dayHeader.textContent = formatPathDayKey(key);
+    container.appendChild(dayHeader);
+    groups[key].forEach(ev => container.appendChild(renderPathEvent(ev)));
+  });
+}
+
+function renderPathAll() {
+  renderPathSummary();
+  renderPathAchievements();
+  renderPathTimeline();
 }
 
 function renderHistory() {
@@ -584,6 +757,41 @@ function renderHistory() {
   } else {
     showMoreBtn.classList.add('hidden');
   }
+}
+
+
+const MONTHS_GENITIVE = ['января','февраля','марта','апреля','мая','июня',
+                         'июля','августа','сентября','октября','ноября','декабря'];
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function formatPathDayKey(isoDateStr) {
+  const [year, month, day] = isoDateStr.split('-').map(Number);
+  const monthName = MONTHS_GENITIVE[month - 1];
+  const currentYear = new Date().getFullYear();
+  return year === currentYear ? `${day} ${monthName}` : `${day} ${monthName} ${year}`;
+}
+
+function findBadgeDate(days) {
+  if (!chainData.dates || chainData.dates.length === 0) return null;
+  const sorted = [...chainData.dates].sort();
+  let current = 1;
+  for (let i = 0; i < sorted.length; i++) {
+    if (i === 0) { current = 1; }
+    else {
+      const prev = new Date(sorted[i - 1] + 'T00:00:00Z');
+      const curr = new Date(sorted[i] + 'T00:00:00Z');
+      const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+      if (diff === 1) current++;
+      else if (diff > 1) current = 1;
+    }
+    if (current >= days) return sorted[i];
+  }
+  return null;
 }
 
 
@@ -976,6 +1184,17 @@ function continueReading() {
   openReader(nextChapterId);
 }
 
+function openPath() {
+  switchTab('view-path');
+  renderPathAll();
+  if (tg) tg.BackButton.show();
+}
+
+function closePath() {
+  switchTab('view-profile');
+  if (tg) tg.BackButton.hide();
+}
+
 function openStats() {
   switchTab('view-stats');
   renderStats();
@@ -999,22 +1218,10 @@ function closeJunior() {
 
 function switchTab(targetId) {
   const targetView = document.getElementById(targetId);
-  
   if (!targetView) {
     console.error('switchTab: элемент не найден —', targetId);
     showToast('Ошибка навигации');
-      if (targetId === 'view-stats') renderStats();
-
-  if (targetId === 'view-stats') renderStats();
-  if (targetId === 'view-junior') renderJunior();
-
-  if (tg) {
-    if (targetId !== 'view-stats' && targetId !== 'view-reader' && targetId !== 'view-junior') {
-      tg.BackButton.hide();
-    }
-  }
     return;
-
   }
 
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1023,20 +1230,21 @@ function switchTab(targetId) {
   const targetBtn = document.querySelector(`.nav-item[data-target="${targetId}"]`);
   if (targetBtn) targetBtn.classList.add('active');
   document.getElementById('main-scroll').scrollTop = 0;
+
   if (targetId === 'view-profile') renderProfileUI();
+  if (targetId === 'view-stats') renderStats();
+  if (targetId === 'view-junior') renderJunior();
+  if (targetId === 'view-path') renderPathAll();
 }
 
 if (tg) {
   tg.BackButton.onClick(() => {
     const active = document.querySelector('.view.active');
     if (!active) return;
-    if (active.id === 'view-reader') {
-      closeReader();
-    } else if (active.id === 'view-stats') {
-      closeStats();
-    } else if (active.id === 'view-junior') {
-      closeJunior();
-    }
+    if (active.id === 'view-reader') closeReader();
+    else if (active.id === 'view-stats') closeStats();
+    else if (active.id === 'view-junior') closeJunior();
+    else if (active.id === 'view-path') closePath();
   });
 }
 

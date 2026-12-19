@@ -205,7 +205,12 @@
    </button>
 
    <button class="stats-link-card" onclick="openJunior()">
-  <span>📓 Дневник Junior</span>
+   <span>📓 Дневник Junior</span>
+   <span class="stats-link-arrow">→</span>   
+</button>
+
+  <button class="stats-link-card" onclick="openPath()">
+  <span>🕰 Мой путь</span>
   <span class="stats-link-arrow">→</span>
 </button>
 
@@ -376,6 +381,44 @@
       <p class="junior-empty-sub">Это нормально. Мысли приходят, когда готовы.</p>
     </div>
   </div>
+
+</section>
+
+
+<section id="view-path" class="view">
+
+  <header class="subscreen-header">
+    <button class="subscreen-back" onclick="closePath()" aria-label="Назад">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="subscreen-header-info">
+      <span class="stats-eyebrow">Хроника</span>
+      <h1 class="stats-title">Мой путь</h1>
+    </div>
+  </header>
+
+  <div class="summary-card">
+    <div class="summary-item">
+      <span class="summary-num" id="sumDays">0</span>
+      <span class="summary-label">дней в пути</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-num" id="sumNotes">0</span>
+      <span class="summary-label">записей</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-num" id="sumBadges">0</span>
+      <span class="summary-label">бейджей</span>
+    </div>
+  </div>
+
+  <div class="achievements-card" id="achievementsCard" style="display: none;">
+    <div class="achievements-title">Достижения</div>
+    <div class="achievements-badges" id="achBadges"></div>
+    <div class="achievements-ranks" id="achRanks"></div>
+  </div>
+
+  <div class="timeline" id="timeline"></div>
 
 </section>
 
