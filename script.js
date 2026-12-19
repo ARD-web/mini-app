@@ -7,6 +7,9 @@ if (tg) {
 }
 
 const ANALYTICS_URL = 'https://darknight-bot-patricv.msk1.amvera.tech/api/analytics';
+const THEME_KEY = 'dk_theme';
+const DEFAULT_THEME = 'night_steel';
+const VALID_THEMES = ['night_steel', 'coal_ash', 'fog_stone', 'blood_ash'];
 
 function sendOpenMain(source = 'direct') {
   if (sessionStorage.getItem('open_main_sent')) return;
@@ -106,6 +109,8 @@ function removeFromCloud(key) {
 
 function loadAllData(callback) {
   try {
+     const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme && VALID_THEMES.includes(savedTheme)) applyTheme(savedTheme);
       try {
       const savedJunior = JSON.parse(localStorage.getItem('dk_junior'));
       if (Array.isArray(savedJunior)) juniorNotes = savedJunior;
@@ -143,7 +148,7 @@ function loadAllData(callback) {
     return;
   }
 
-  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior', 'dk_events'];
+  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior', 'dk_events', 'dk_theme'];
   tg.CloudStorage.getItems(keys, (err, res) => {
 
     if (!err && res) {
@@ -277,6 +282,58 @@ function showToast(message) {
   const toast = document.getElementById('toast');
   toast.innerText = message; toast.classList.add('show');
   setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved && VALID_THEMES.includes(saved)) return saved;
+  } catch (e) {}
+  return DEFAULT_THEME;
+}
+
+function saveTheme(theme) {
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+  if (tg && tg.CloudStorage) {
+    tg.CloudStorage.setItem(THEME_KEY, theme, (err) => {
+      if (err) console.error('CloudStorage save [dk_theme]:', err);
+    });
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  updateThemeOptions(theme);
+}
+
+function updateThemeOptions(activeTheme) {
+  document.querySelectorAll('.theme-option').forEach(opt => {
+    const key = opt.dataset.themeKey;
+    const isActive = key === activeTheme;
+    opt.classList.toggle('active', isActive);
+    const check = opt.querySelector('.theme-check');
+    if (check) check.style.display = isActive ? 'flex' : 'none';
+  });
+}
+
+function setTheme(theme) {
+  if (!VALID_THEMES.includes(theme)) return;
+  hapticFeedback();
+  applyTheme(theme);
+  saveTheme(theme);
+  showToast('Тема применена');
+  closeThemeSheet();
+}
+
+function openThemeSheet() {
+  hapticFeedback();
+  document.getElementById('themeBackdrop').classList.add('show');
+  document.getElementById('themeSheet').classList.add('show');
+}
+
+function closeThemeSheet() {
+  document.getElementById('themeBackdrop').classList.remove('show');
+  document.getElementById('themeSheet').classList.remove('show');
 }
 
 function updateHomeScreen() {
@@ -1254,6 +1311,8 @@ const safeInit = () => {
   try { init(); } catch (e) { console.error('Init error:', e); }
   document.getElementById('loader').classList.add('hidden');
 };
+
+applyTheme(loadTheme());
 
 loadAllData(safeInit);
 setTimeout(safeInit, 3000); 

@@ -1,20 +1,80 @@
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
 
-:root {
+/* Ночь и сталь (база) */
+:root,
+[data-theme="night_steel"] {
   --bg-main: #0A0A0A;
   --bg-card: #111113;
   --accent: #00BFFF;
+  --accent-dark: #0099CC;
   --accent-dim: rgba(0, 191, 255, 0.15);
+  --accent-text: #0A0A0A;
+  --accent-glow: rgba(0, 191, 255, 0.4);
   --text-main: #F8FAFC;
   --text-reader: #E2E8F0;
   --text-muted: #A1A1AA;
   --border: rgba(255, 255, 255, 0.08);
-  --nav-height: 64px;
   --success: #10B981;
   --danger: #F43F5E;
+  --shadow-card: rgba(0, 0, 0, 0.35);
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --nav-height: 64px;
 }
 
-* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+[data-theme="coal_ash"] {
+  --bg-main: #0D0B0A;
+  --bg-card: #1A1615;
+  --accent: #D4A574;
+  --accent-dark: #B88A5A;
+  --accent-dim: rgba(212, 165, 116, 0.15);
+  --accent-text: #0D0B0A;
+  --accent-glow: rgba(212, 165, 116, 0.4);
+  --text-main: #F5F0E8;
+  --text-reader: #E8E0D4;
+  --text-muted: #9B8F80;
+  --border: rgba(245, 240, 232, 0.08);
+  --success: #8BBE5E;
+  --danger: #E5484D;
+  --shadow-card: rgba(0, 0, 0, 0.4);
+  --backdrop: rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="fog_stone"] {
+  --bg-main: #F4F6F8;
+  --bg-card: #FFFFFF;
+  --accent: #2E6F95;
+  --accent-dark: #234E6A;
+  --accent-dim: rgba(46, 111, 149, 0.12);
+  --accent-text: #FFFFFF;
+  --accent-glow: rgba(0, 0, 0, 0.08);
+  --text-main: #1A1D21;
+  --text-reader: #2E3440;
+  --text-muted: #5A6470;
+  --border: rgba(26, 29, 33, 0.1);
+  --success: #059669;
+  --danger: #DC2626;
+  --shadow-card: rgba(26, 29, 33, 0.08);
+  --backdrop: rgba(26, 29, 33, 0.45);
+}
+
+[data-theme="blood_ash"] {
+  --bg-main: #0C0A0A;
+  --bg-card: #1A1616;
+  --accent: #B33A3A;
+  --accent-dark: #8A2A2A;
+  --accent-dim: rgba(179, 58, 58, 0.15);
+  --accent-text: #FFFFFF;
+  --accent-glow: rgba(179, 58, 58, 0.4);
+  --text-main: #F2E8E8;
+  --text-reader: #E8DCDC;
+  --text-muted: #9A8888;
+  --border: rgba(242, 232, 232, 0.08);
+  --success: #7CB342;
+  --danger: #FF6B6B;
+  --shadow-card: rgba(0, 0, 0, 0.4);
+  --backdrop: rgba(0, 0, 0, 0.65);
+}
 
 body {
   font-family: 'Inter', sans-serif;
@@ -1021,3 +1081,97 @@ p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
   font-size: 13px; color: var(--text-muted); line-height: 1.5;
   font-style: italic; max-width: 260px; margin: 0 auto;
 }
+
+/* ==========================================
+   ТЕМА — КНОПКА В ШАПКЕ
+   ========================================== */
+.theme-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+.theme-btn:hover { border-color: var(--accent); }
+.theme-btn:active { transform: scale(0.94); }
+.theme-btn svg { width: 18px; height: 18px; }
+
+/* ==========================================
+   BOTTOM-SHEET ТЕМЫ
+   ========================================== */
+.theme-backdrop {
+  position: fixed; inset: 0; background: var(--backdrop);
+  z-index: 500; opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease; backdrop-filter: blur(4px);
+}
+.theme-backdrop.show { opacity: 1; pointer-events: auto; }
+
+.theme-sheet {
+  position: fixed; bottom: 0; left: 50%;
+  transform: translateX(-50%) translateY(100%);
+  width: 100%; max-width: 430px;
+  background: var(--bg-card);
+  border-radius: 24px 24px 0 0;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom)) 20px;
+  z-index: 501;
+  transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  box-shadow: 0 -8px 40px var(--shadow-card);
+}
+.theme-sheet.show { transform: translateX(-50%) translateY(0); }
+
+.theme-sheet-handle {
+  width: 40px; height: 4px; background: var(--border);
+  border-radius: 2px; margin: 0 auto 20px;
+}
+.theme-sheet-title {
+  font-size: 18px; font-weight: 800; color: var(--text-main);
+  margin-bottom: 20px; text-align: center;
+}
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.theme-option {
+  position: relative; background: var(--bg-main);
+  border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px 12px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  font-family: inherit; transition: border-color 0.2s ease, transform 0.1s ease;
+}
+.theme-option:active { transform: scale(0.97); }
+.theme-option.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 20px var(--accent-glow);
+}
+.theme-preview {
+  width: 48px; height: 48px; border-radius: 50%;
+  position: relative; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border);
+}
+.theme-preview-dot { width: 16px; height: 16px; border-radius: 50%; }
+.theme-name {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--text-main);
+  text-align: center; line-height: 1.3;
+}
+.theme-check {
+  position: absolute; top: 8px; right: 8px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-text);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800;
+}
+
+.theme-preview[data-preview="night_steel"] { background: #0A0A0A; }
+.theme-preview[data-preview="night_steel"] .theme-preview-dot { background: #00BFFF; }
+.theme-preview[data-preview="coal_ash"] { background: #0D0B0A; }
+.theme-preview[data-preview="coal_ash"] .theme-preview-dot { background: #D4A574; }
+.theme-preview[data-preview="fog_stone"] { background: #F4F6F8; }
+.theme-preview[data-preview="fog_stone"] .theme-preview-dot { background: #2E6F95; }
+.theme-preview[data-preview="blood_ash"] { background: #0C0A0A; }
+.theme-preview[data-preview="blood_ash"] .theme-preview-dot { background: #B33A3A; }
