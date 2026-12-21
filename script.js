@@ -81,12 +81,19 @@ let initDone = false;
 let showAllLogs = false;
 let unlockedBadges = [];
 let xp = 0;
-let flags = { actionDone: [], capsuleXpGiven: false, capsuleOpenXpGiven: false };
+let flags = { actionDone: [], capsuleXpGiven: false, capsuleOpenXpGiven: false, failCount: 0 };
 let juniorNotes = [];
 let dkEvents = [];
 const JUNIOR_MAX_NOTES = 15;
 const JUNIOR_MAX_TEXT = 200;
 const JUNIOR_MAX_SIZE = 3800;
+let dkAchievements = [];
+const ACHIEVEMENTS = [
+  { id: 'honest_10',     icon: '🗣', title: 'Честность',    desc: '«Где слился» заполнено 10 раз' },
+  { id: 'junior_first',  icon: '📓', title: 'Первая мысль', desc: 'Первая запись в Дневнике Junior' },
+  { id: 'action_first',  icon: '✅', title: 'Первый шаг',   desc: 'Первое выполненное действие главы' },
+  { id: 'capsule_first', icon: '🔒', title: 'Обещание',     desc: 'Первая запечатанная капсула' }
+];
 
 function saveToCloud(key, value) {
   const strValue = JSON.stringify(value);
@@ -109,6 +116,10 @@ function removeFromCloud(key) {
 
 function loadAllData(callback) {
   try {
+     try {
+      const savedAch = JSON.parse(localStorage.getItem('dk_achievements'));
+      if (Array.isArray(savedAch)) dkAchievements = savedAch;
+    } catch (e) {}
      const savedTheme = localStorage.getItem(THEME_KEY);
     if (savedTheme && VALID_THEMES.includes(savedTheme)) applyTheme(savedTheme);
       try {
@@ -132,7 +143,8 @@ function loadAllData(callback) {
     flags = {
       actionDone: Array.isArray(savedFlags.actionDone) ? savedFlags.actionDone : [],
       capsuleXpGiven: !!savedFlags.capsuleXpGiven,
-      capsuleOpenXpGiven: !!savedFlags.capsuleOpenXpGiven
+      capsuleOpenXpGiven: !!savedFlags.capsuleOpenXpGiven,
+      failCount: Number(savedFlags.failCount) || 0
     };
   }
   } catch (e) {}
@@ -148,7 +160,7 @@ function loadAllData(callback) {
     return;
   }
 
-  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior', 'dk_events', 'dk_theme'];
+  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior', 'dk_events', 'dk_theme', 'dk_achievements'];
   tg.CloudStorage.getItems(keys, (err, res) => {
 
     if (!err && res) {
@@ -180,7 +192,8 @@ function loadAllData(callback) {
         flags = {
         actionDone: Array.isArray(parsed.actionDone) ? parsed.actionDone : [],
         capsuleXpGiven: !!parsed.capsuleXpGiven,
-        capsuleOpenXpGiven: !!parsed.capsuleOpenXpGiven
+        capsuleOpenXpGiven: !!parsed.capsuleOpenXpGiven,
+        failCount: Number(parsed.failCount) || 0
     };
   }
 }
@@ -521,6 +534,11 @@ function saveReview() {
   }
   
   logsData.unshift({ id: Date.now(), date: today, did: did || '—', fail: fail, mark: selectedMark });
+    if (fail) {
+    flags.failCount = (flags.failCount || 0) + 1;
+    saveToCloud('dk_flags', flags);
+  }
+  checkAchievements();
   if (logsData.length > 15) logsData = logsData.slice(0, 15);
   
   saveToCloud('dk_logs', logsData);
@@ -605,6 +623,27 @@ function logRankEvent(rankName) {
   saveToCloud('dk_events', dkEvents);
 }
 
+function checkAchievements() {
+  const earned = [];
+
+  if (flags.failCount >= 10 && !dkAchievements.includes('honest_10')) earned.push('honest_10');
+  if (flags.juniorFirst && !dkAchievements.includes('junior_first')) earned.push('junior_first');
+  if (flags.actionDone.length >= 1 && !dkAchievements.includes('action_first')) earned.push('action_first');
+  if (flags.capsuleXpGiven && !dkAchievements.includes('capsule_first')) earned.push('capsule_first');
+
+  if (earned.length === 0) return;
+
+  earned.forEach(id => {
+    dkAchievements.push(id);
+    const ach = ACHIEVEMENTS.find(a => a.id === id);
+    if (ach) {
+      setTimeout(() => showToast(`🏆 Ачивка: ${ach.title}`), 300);
+    }
+  });
+
+  saveToCloud('dk_achievements', dkAchievements);
+}
+
 function renderProfileUI() {
   const chaptersRead = readProgress.filter(id => id <= 5).length;
   document.getElementById('stat-read').innerText = chaptersRead;
@@ -654,10 +693,7 @@ function renderPathAchievements() {
   const earnedRanks = RANKS.slice(0, currentRankIdx + 1);
   const earnedBadges = BADGES.filter(b => unlockedBadges.includes(b.days));
 
-  if (earnedRanks.length <= 1 && earnedBadges.length === 0) {
-    card.style.display = 'none';
-    return;
-  }
+
   card.style.display = 'block';
 
   badgesEl.innerHTML = '';
@@ -680,6 +716,25 @@ function renderPathAchievements() {
     el.textContent = r.name;
     ranksEl.appendChild(el);
   });
+
+    const listEl = document.getElementById('achList');
+  listEl.innerHTML = '';
+  if (dkAchievements.length > 0) {
+    dkAchievements.forEach(id => {
+      const ach = ACHIEVEMENTS.find(a => a.id === id);
+      if (!ach) return;
+      const el = document.createElement('div');
+      el.className = 'ach-item';
+      el.innerHTML = `
+        <div class="ach-item-icon">${ach.icon}</div>
+        <div class="ach-item-body">
+          <div class="ach-item-title">${ach.title}</div>
+          <div class="ach-item-desc">${ach.desc}</div>
+        </div>
+      `;
+      listEl.appendChild(el);
+    });
+  }
 }
 
 function renderPathEvent(ev) {
@@ -992,6 +1047,11 @@ function saveJuniorNote() {
   }
 
   saveJunior(juniorNotes);
+    if (!flags.juniorFirst) {
+    flags.juniorFirst = true;
+    saveToCloud('dk_flags', flags);
+  }
+  checkAchievements();
   renderJunior();
 
   textarea.value = '';
@@ -1112,6 +1172,7 @@ async function sealCapsule() {
     addXp(20, 'Запечатывание капсулы');
     flags.capsuleXpGiven = true;
     saveToCloud('dk_flags', flags);}
+      checkAchievements();
     flags.capsuleOpenXpGiven = false;
     saveToCloud('dk_flags', flags);
     capsuleOpenSent = false;
@@ -1200,6 +1261,7 @@ function completeAction() {
     addXp(5, 'Выполнение действия');
     flags.actionDone.push(currentChapterId);
     saveToCloud('dk_flags', flags);
+      checkAchievements();
   }
   const btn = document.querySelector('#reader-action-block button');
   const originalText = btn.innerHTML;
