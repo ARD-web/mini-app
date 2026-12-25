@@ -1717,6 +1717,9 @@ function closeJunior() {
 }
 
 function switchTab(targetId) {
+if ((targetId === 'view-season' || targetId === 'view-path' || targetId === 'view-stats' || targetId === 'view-junior') && tg) {
+          tg.BackButton.show();       
+   }  
   const targetView = document.getElementById(targetId);
   if (!targetView) {
     console.error('switchTab: элемент не найден —', targetId);
@@ -1941,7 +1944,7 @@ aiInit();
 function handleUrlTab() {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  if (tab && ['profile', 'materials', 'main'].includes(tab)) {
+  if (tab && ['profile', 'materials', 'main', 'season'].includes(tab)) {
     const targetId = 'view-' + tab;
     setTimeout(() => {
       if (typeof switchTab === 'function') {
