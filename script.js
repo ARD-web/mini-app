@@ -7,6 +7,7 @@ if (tg) {
 }
 
 const ANALYTICS_URL = 'https://darknight-bot-patricv.msk1.amvera.tech/api/analytics';
+const SEASONS_API_URL = 'https://darknight-bot-patricv.msk1.amvera.tech/api/seasons';
 const THEME_KEY = 'dk_theme';
 const DEFAULT_THEME = 'night_steel';
 const VALID_THEMES = ['night_steel', 'coal_ash', 'fog_stone', 'blood_ash'];
@@ -124,8 +125,8 @@ function removeFromCloud(key) {
 function loadAllData(callback) {
   try {
      try {
-      const savedSeasons = JSON.parse(localStorage.getItem('dk_seasons'));
-      if (savedSeasons && typeof savedSeasons === 'object') seasonsState = savedSeasons;
+      const savedAch = JSON.parse(localStorage.getItem('dk_achievements'));
+      if (Array.isArray(savedAch)) dkAchievements = savedAch;
     } catch (e) {}
      try {
       const savedAch = JSON.parse(localStorage.getItem('dk_achievements'));
@@ -159,7 +160,8 @@ function loadAllData(callback) {
       actionDone: Array.isArray(savedFlags.actionDone) ? savedFlags.actionDone : [],
       capsuleXpGiven: !!savedFlags.capsuleXpGiven,
       capsuleOpenXpGiven: !!savedFlags.capsuleOpenXpGiven,
-      failCount: Number(savedFlags.failCount) || 0
+      failCount: Number(savedFlags.failCount) || 0,
+      juniorFirst: !!savedFlags.juniorFirst
     };
   }
   } catch (e) {}
@@ -208,7 +210,8 @@ function loadAllData(callback) {
         actionDone: Array.isArray(parsed.actionDone) ? parsed.actionDone : [],
         capsuleXpGiven: !!parsed.capsuleXpGiven,
         capsuleOpenXpGiven: !!parsed.capsuleOpenXpGiven,
-        failCount: Number(parsed.failCount) || 0
+        failCount: Number(parsed.failCount) || 0,
+        juniorFirst: !!parsed.juniorFirst
     };
   }
 }
@@ -219,6 +222,17 @@ function loadAllData(callback) {
          if (res.dk_events) {
           const parsed = JSON.parse(res.dk_events);
           if (Array.isArray(parsed)) dkEvents = parsed;
+        }
+        if (res.dk_theme && VALID_THEMES.includes(res.dk_theme)) {
+          applyTheme(res.dk_theme);
+        }
+        if (res.dk_achievements) {
+          const parsed = JSON.parse(res.dk_achievements);
+          if (Array.isArray(parsed)) dkAchievements = parsed;
+        }
+        if (res.dk_seasons) {
+          const parsed = JSON.parse(res.dk_seasons);
+          if (parsed && typeof parsed === 'object') seasonsState = parsed;
         }
       } catch (e) {
         console.error('CloudStorage parse error:', e);
@@ -710,6 +724,10 @@ function renderPathAchievements() {
   const earnedRanks = RANKS.slice(0, currentRankIdx + 1);
   const earnedBadges = BADGES.filter(b => unlockedBadges.includes(b.days));
 
+  if (earnedRanks.length <= 1 && earnedBadges.length === 0 && dkAchievements.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
 
   card.style.display = 'block';
 
@@ -1001,6 +1019,38 @@ function saveSeasons() {
     seasonsState.closed = seasonsState.closed.slice(0, 2);
   }
   saveToCloud('dk_seasons', seasonsState);
+  if (seasonsState.active !== null) {
+    syncSeasonsToBackend(seasonsState.active);
+  }
+}
+
+let seasonsSyncTimer = null;
+
+function syncSeasonsToBackend(season, immediate = false) {
+  if (!tg || !tg.initData) return; // в браузере без Telegram не шлём
+
+  const send = () => {
+    fetch(SEASONS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        initData: tg.initData,
+        season: season
+      })
+    }).catch((e) => console.error('Seasons sync error:', e));
+  };
+
+  if (immediate) {
+    if (seasonsSyncTimer) { clearTimeout(seasonsSyncTimer); seasonsSyncTimer = null; }
+    send();
+    return;
+  }
+
+  if (seasonsSyncTimer) clearTimeout(seasonsSyncTimer);
+  seasonsSyncTimer = setTimeout(() => {
+    seasonsSyncTimer = null;
+    send();
+  }, 350);
 }
 
 function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
@@ -1241,6 +1291,7 @@ function confirmCloseSeason() {
   seasonsState.closed.unshift({ ...active, closedAt: new Date().toISOString().slice(0, 10), answers });
   if (seasonsState.closed.length > 2) seasonsState.closed = seasonsState.closed.slice(0, 2);
   seasonsState.active = null;
+  syncSeasonsToBackend(null, true);  
   saveSeasons();
   closeAllSheets();
   showToast('Глава закрыта. Сезон в архиве');
@@ -1944,7 +1995,7 @@ aiInit();
 function handleUrlTab() {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  if (tab && ['profile', 'materials', 'main', 'season'].includes(tab)) {
+    if (tab && ['profile', 'materials', 'home', 'season'].includes(tab)) {
     const targetId = 'view-' + tab;
     setTimeout(() => {
       if (typeof switchTab === 'function') {
