@@ -88,6 +88,13 @@ const JUNIOR_MAX_NOTES = 15;
 const JUNIOR_MAX_TEXT = 200;
 const JUNIOR_MAX_SIZE = 3800;
 let dkAchievements = [];
+let seasonsState = { active: null, closed: [] };
+const SEASON_NAMES = { winter: 'Winter ARC', spring: 'Пробуждения', summer: 'Фокус и Чилл', autumn: 'Аркхемовские эпизоды' };
+const SEASON_LABELS = { winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень' };
+const SEASON_MONTHS_SHORT = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const GOALS_LIMIT = 4;
+let pendingIcon = '📖';
+let currentSheetId = null;
 const ACHIEVEMENTS = [
   { id: 'honest_10',     icon: '🗣', title: 'Честность',    desc: '«Где слился» заполнено 10 раз' },
   { id: 'junior_first',  icon: '📓', title: 'Первая мысль', desc: 'Первая запись в Дневнике Junior' },
@@ -117,8 +124,16 @@ function removeFromCloud(key) {
 function loadAllData(callback) {
   try {
      try {
+      const savedSeasons = JSON.parse(localStorage.getItem('dk_seasons'));
+      if (savedSeasons && typeof savedSeasons === 'object') seasonsState = savedSeasons;
+    } catch (e) {}
+     try {
       const savedAch = JSON.parse(localStorage.getItem('dk_achievements'));
       if (Array.isArray(savedAch)) dkAchievements = savedAch;
+     if (res.dk_seasons) {
+          const parsed = JSON.parse(res.dk_seasons);
+          if (parsed && typeof parsed === 'object') seasonsState = parsed;
+        }
     } catch (e) {}
      const savedTheme = localStorage.getItem(THEME_KEY);
     if (savedTheme && VALID_THEMES.includes(savedTheme)) applyTheme(savedTheme);
@@ -160,7 +175,7 @@ function loadAllData(callback) {
     return;
   }
 
-  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior', 'dk_events', 'dk_theme', 'dk_achievements'];
+  const keys = ['readProgress', 'dk_chain', 'dk_logs', 'dk_capsule','dk_badges', 'dk_xp', 'dk_flags', 'dk_junior', 'dk_events', 'dk_theme', 'dk_achievements','dk_seasons'];
   tg.CloudStorage.getItems(keys, (err, res) => {
 
     if (!err && res) {
@@ -287,6 +302,8 @@ function init() {
     });
   });
 
+  ensureActiveSeason();
+  renderHomeToday();
 }
 
 function openTelegramLink(url) { if (tg) tg.openTelegramLink(url); else window.open(url, '_blank'); }
@@ -979,6 +996,370 @@ function renderStats() {
   renderStatsChapters();
 }
 
+function saveSeasons() {
+  if (seasonsState.closed && seasonsState.closed.length > 2) {
+    seasonsState.closed = seasonsState.closed.slice(0, 2);
+  }
+  saveToCloud('dk_seasons', seasonsState);
+}
+
+function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
+
+function getCurrentSeason(date = new Date()) {
+  const m = date.getMonth() + 1;
+  let type, year;
+  if (m === 12 || m <= 2) { type = 'winter'; year = m === 12 ? date.getFullYear() + 1 : date.getFullYear(); }
+  else if (m <= 5) { type = 'spring'; year = date.getFullYear(); }
+  else if (m <= 8) { type = 'summer'; year = date.getFullYear(); }
+  else { type = 'autumn'; year = date.getFullYear(); }
+  return { type, year, key: `${type}_${year}` };
+}
+
+function getSeasonDates(type, year) {
+  if (type === 'winter') return { start: `${year - 1}-12-01`, end: `${year}-02-${isLeapYear(year) ? '29' : '28'}` };
+  if (type === 'spring') return { start: `${year}-03-01`, end: `${year}-05-31` };
+  if (type === 'summer') return { start: `${year}-06-01`, end: `${year}-08-31` };
+  return { start: `${year}-09-01`, end: `${year}-11-30` };
+}
+
+function formatSeasonDates(startISO, endISO) {
+  const s = new Date(startISO + 'T00:00:00');
+  const e = new Date(endISO + 'T00:00:00');
+  return `${s.getDate()} ${SEASON_MONTHS_SHORT[s.getMonth()]} — ${e.getDate()} ${SEASON_MONTHS_SHORT[e.getMonth()]}`;
+}
+
+function daysBetween(a, b) { return Math.round((b - a) / (1000 * 60 * 60 * 24)); }
+
+function getDaysProgress(startISO, endISO) {
+  const now = new Date();
+  const start = new Date(startISO + 'T00:00:00');
+  const end = new Date(endISO + 'T23:59:59');
+  const total = daysBetween(start, end) + 1;
+  const passed = Math.max(0, Math.min(total, daysBetween(start, now) + 1));
+  return { passed, total };
+}
+
+function isLastDaysOfSeason(endISO, days = 3) {
+  const now = new Date();
+  const end = new Date(endISO + 'T23:59:59');
+  return daysBetween(now, end) <= days;
+}
+
+function ensureActiveSeason() {
+  const current = getCurrentSeason();
+  const lastClosed = seasonsState.closed && seasonsState.closed[0];
+
+  // Сезон уже закрыт пользователем и календарный ещё не сменился → активный null
+  if (lastClosed && lastClosed.key === current.key) {
+    seasonsState.active = null;
+    return;
+  }
+
+  // Активный уже есть и ключ совпадает
+  if (seasonsState.active && seasonsState.active.key === current.key) return;
+
+  // Старый активный уходит в архив
+  if (seasonsState.active && seasonsState.active.key !== current.key) {
+    seasonsState.closed.unshift({ ...seasonsState.active, closedAt: new Date().toISOString().slice(0, 10), answers: seasonsState.active.answers || null });
+    if (seasonsState.closed.length > 2) seasonsState.closed = seasonsState.closed.slice(0, 2);
+  }
+
+  const dates = getSeasonDates(current.type, current.year);
+  seasonsState.active = {
+    key: current.key,
+    seasonType: current.type,
+    year: current.year,
+    title: SEASON_NAMES[current.type],
+    startDate: dates.start,
+    endDate: dates.end,
+    goals: []
+  };
+  saveSeasons();
+}
+
+function renderSeason() {
+  const active = seasonsState.active;
+  const finishedBanner = document.getElementById('seasonFinishedBanner');
+  const card = document.getElementById('seasonCard');
+
+  if (!active) {
+    // Сезон закрыт — показываем баннер, скрываем карточку/цели
+    const next = getCurrentSeason();
+    card.style.display = 'none';
+    document.getElementById('goalsCard').style.display = 'none';
+    finishedBanner.style.display = 'block';
+    const lastClosed = seasonsState.closed && seasonsState.closed[0];
+    document.getElementById('seasonFinishedText').textContent =
+      lastClosed ? `«${lastClosed.title}» — в архиве. Следующий сезон начнётся по календарю.` : '';
+    return;
+  }
+
+  card.style.display = '';
+  document.getElementById('goalsCard').style.display = '';
+  finishedBanner.style.display = 'none';
+
+  document.getElementById('seasonType').textContent = `${SEASON_LABELS[active.seasonType].toUpperCase()} ${active.year}`;
+  document.getElementById('seasonName').textContent = active.title;
+  document.getElementById('seasonDates').textContent = formatSeasonDates(active.startDate, active.endDate);
+
+  const { passed, total } = getDaysProgress(active.startDate, active.endDate);
+  document.getElementById('seasonProgressFill').style.width = Math.min(100, (passed / total) * 100) + '%';
+  document.getElementById('seasonProgressText').textContent = `Прошло ${passed} из ${total} дней`;
+
+  renderGoals();
+}
+
+function renderGoals() {
+  const active = seasonsState.active;
+  if (!active) return;
+  const goals = active.goals || [];
+  const listEl = document.getElementById('goalsList');
+  const emptyEl = document.getElementById('goalsEmpty');
+  const addBtn = document.getElementById('goalsAddBtn');
+  const closeBtn = document.getElementById('goalsCloseBtn');
+  const countEl = document.getElementById('goalsCount');
+
+  countEl.textContent = `(${goals.length}/${GOALS_LIMIT})`;
+  const canCloseSeason = isLastDaysOfSeason(active.endDate, 3);
+  const hasGoals = goals.length > 0;
+
+  if (!hasGoals) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+    addBtn.textContent = '+ Поставить цели';
+    addBtn.style.display = 'block';
+    closeBtn.style.display = 'none';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  listEl.innerHTML = '';
+  goals.forEach(g => {
+    const pct = Math.min(100, Math.round((g.doneDays / g.target) * 100));
+    const isDone = g.doneDays >= g.target;
+    const el = document.createElement('div');
+    el.className = 'goal-item' + (isDone ? ' goal-item--done' : '');
+    el.innerHTML = `
+      <div class="goal-head">
+        <span class="goal-icon">${g.icon}</span>
+        <span class="goal-title">${escapeHtml(g.title)}</span>
+        <button class="goal-delete" onclick="deleteGoal(${g.id})" aria-label="Удалить">×</button>
+      </div>
+      <div class="goal-progress-row">
+        <div class="goal-progress-bar"><div class="goal-progress-fill" style="width: ${pct}%"></div></div>
+        <span class="goal-progress-text">${g.doneDays} / ${g.target}</span>
+      </div>
+    `;
+    listEl.appendChild(el);
+  });
+
+  addBtn.style.display = goals.length < GOALS_LIMIT ? 'block' : 'none';
+  addBtn.textContent = '+ Добавить цель';
+  closeBtn.style.display = canCloseSeason ? 'block' : 'none';
+}
+
+function openEditTitle() {
+  hapticFeedback();
+  document.getElementById('editTitleInput').value = seasonsState.active.title;
+  openSheet('sheetEditTitle');
+}
+
+function saveTitle() {
+  hapticFeedback();
+  const val = document.getElementById('editTitleInput').value.trim();
+  if (!val) { showToast('Введи название'); return; }
+  seasonsState.active.title = val.substring(0, 40);
+  saveSeasons();
+  renderSeason();
+  closeAllSheets();
+  showToast('Название обновлено');
+}
+
+function openAddGoal() {
+  hapticFeedback();
+  if (seasonsState.active.goals.length >= GOALS_LIMIT) { showToast(`Максимум ${GOALS_LIMIT} цели`); return; }
+  pendingIcon = '📖';
+  document.getElementById('goalTitleInput').value = '';
+  document.getElementById('goalTargetInput').value = '90';
+  document.querySelectorAll('.icon-option').forEach(opt => {
+    opt.classList.toggle('active', opt.dataset.icon === pendingIcon);
+    opt.onclick = () => {
+      pendingIcon = opt.dataset.icon;
+      document.querySelectorAll('.icon-option').forEach(o => o.classList.remove('active'));
+      opt.classList.add('active');
+    };
+  });
+  openSheet('sheetAddGoal');
+}
+
+function setTarget(val) { document.getElementById('goalTargetInput').value = val; }
+
+function saveGoal() {
+  hapticFeedback();
+  const title = document.getElementById('goalTitleInput').value.trim();
+  const target = parseInt(document.getElementById('goalTargetInput').value, 10);
+  if (!title) { showToast('Введи название'); return; }
+  if (!target || target < 7 || target > 90) { showToast('От 7 до 90 дней'); return; }
+  if (seasonsState.active.goals.length >= GOALS_LIMIT) { showToast(`Максимум ${GOALS_LIMIT} цели`); return; }
+  seasonsState.active.goals.push({
+    id: Date.now(), icon: pendingIcon, title: title.substring(0, 50),
+    target, doneDays: 0, lastCheckedDate: null
+  });
+  saveSeasons();
+  renderSeason();
+  renderHomeToday();
+  closeAllSheets();
+  showToast('Цель добавлена');
+}
+
+function deleteGoal(id) {
+  hapticFeedback();
+  seasonsState.active.goals = seasonsState.active.goals.filter(g => g.id !== id);
+  saveSeasons();
+  renderSeason();
+  renderHomeToday();
+}
+
+function openCloseSeason() {
+  hapticFeedback();
+  const active = seasonsState.active;
+  document.getElementById('closeSeasonSubtitle').textContent = `${active.title} · ${active.year}`;
+  document.getElementById('closeWorkedInput').value = '';
+  document.getElementById('closeFailedInput').value = '';
+  document.getElementById('closeLearnedInput').value = '';
+  openSheet('sheetCloseSeason');
+}
+
+function confirmCloseSeason() {
+  hapticFeedback();
+  const active = seasonsState.active;
+  const answers = {
+    whatWorked: document.getElementById('closeWorkedInput').value.trim(),
+    whatFailed: document.getElementById('closeFailedInput').value.trim(),
+    whatLearned: document.getElementById('closeLearnedInput').value.trim()
+  };
+  seasonsState.closed.unshift({ ...active, closedAt: new Date().toISOString().slice(0, 10), answers });
+  if (seasonsState.closed.length > 2) seasonsState.closed = seasonsState.closed.slice(0, 2);
+  seasonsState.active = null;
+  saveSeasons();
+  closeAllSheets();
+  showToast('Глава закрыта. Сезон в архиве');
+  renderSeason();
+  renderHomeToday();
+}
+
+function openArchive() {
+  hapticFeedback();
+  const content = document.getElementById('archiveContent');
+  content.innerHTML = '';
+  if (!seasonsState.closed || seasonsState.closed.length === 0) {
+    content.innerHTML = '<div class="archive-empty">Пока ни одного закрытого сезона.</div>';
+    openSheet('sheetArchive');
+    return;
+  }
+  seasonsState.closed.forEach(season => {
+    const el = document.createElement('div');
+    el.className = 'archive-item';
+    const dateStr = season.closedAt ? formatShortSeasonDate(season.closedAt) : '';
+    el.innerHTML = `
+      <div class="archive-item-head">
+        <span class="archive-item-title">${escapeHtml(season.title)}</span>
+        <span class="archive-item-date">${dateStr}</span>
+      </div>
+      <div class="archive-item-meta">${SEASON_LABELS[season.seasonType]} ${season.year} · ${season.goals?.length || 0} целей</div>
+    `;
+    content.appendChild(el);
+  });
+  openSheet('sheetArchive');
+}
+
+function formatShortSeasonDate(isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return `${d} ${SEASON_MONTHS_SHORT[m - 1]} ${y}`;
+}
+
+function openSheet(id) {
+  closeAllSheets();
+  currentSheetId = id;
+  document.getElementById('sheetBackdrop').classList.add('show');
+  document.getElementById(id).classList.add('show');
+}
+
+function closeAllSheets() {
+  const bd = document.getElementById('sheetBackdrop');
+  if (bd) bd.classList.remove('show');
+  document.querySelectorAll('.sheet').forEach(s => s.classList.remove('show'));
+  currentSheetId = null;
+}
+
+function openSeasonScreen() {
+  switchTab('view-season');
+  renderSeason();
+  if (tg) tg.BackButton.show();
+}
+
+function closeSeasonScreen() {
+  switchTab('view-profile');
+  if (tg) tg.BackButton.hide();
+}
+
+// Блок «Сегодня» на Главной
+function renderHomeToday() {
+  const block = document.getElementById('home-today');
+  if (!block) return;
+
+  const active = seasonsState.active;
+  if (!active || !active.goals || active.goals.length === 0) {
+    block.style.display = 'none';
+    return;
+  }
+
+  const today = getTodayKey();
+  const list = document.getElementById('todayGoalsList');
+  list.innerHTML = '';
+  const subtitle = document.getElementById('todaySubtitle');
+  subtitle.textContent = active.title;
+
+  active.goals.forEach(g => {
+    const doneToday = g.lastCheckedDate === today;
+    const isFinished = g.doneDays >= g.target;
+    const el = document.createElement('div');
+    el.className = 'today-goal-item' + (doneToday || isFinished ? ' done' : '');
+    el.innerHTML = `
+      <div class="today-goal-icon">${g.icon}</div>
+      <div class="today-goal-body">
+        <div class="today-goal-title">${escapeHtml(g.title)}</div>
+        <div class="today-goal-meta">${g.doneDays} / ${g.target} дней</div>
+      </div>
+      <button class="today-goal-btn" ${doneToday || isFinished ? 'disabled' : ''}
+        onclick="markStepDone(${g.id})">
+        ${doneToday || isFinished ? '✓ Готово' : 'Сделал'}
+      </button>
+    `;
+    list.appendChild(el);
+  });
+
+  block.style.display = 'block';
+}
+
+function markStepDone(goalId) {
+  const active = seasonsState.active;
+  if (!active) return;
+  const goal = active.goals.find(g => g.id === goalId);
+  if (!goal) return;
+  const today = getTodayKey();
+  if (goal.lastCheckedDate === today) { showToast('Уже отмечено сегодня'); return; }
+  if (goal.doneDays >= goal.target) { showToast('Цель уже выполнена'); return; }
+
+  hapticFeedback();
+  goal.doneDays += 1;
+  goal.lastCheckedDate = today;
+  saveSeasons();
+  renderHomeToday();
+  renderSeason();
+  showToast(`+1 · ${goal.title}`);
+}
+
 function saveJunior(notes) {
   while (notes.length > 0 && JSON.stringify(notes).length > JUNIOR_MAX_SIZE) {
     notes.pop();
@@ -1342,6 +1723,13 @@ function switchTab(targetId) {
     showToast('Ошибка навигации');
     return;
   }
+    if (tg) {
+    if (targetId !== 'view-stats' && targetId !== 'view-reader'
+        && targetId !== 'view-junior' && targetId !== 'view-path'
+        && targetId !== 'view-season') {
+      tg.BackButton.hide();
+    }
+  }
 
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   targetView.classList.add('active');
@@ -1354,6 +1742,8 @@ function switchTab(targetId) {
   if (targetId === 'view-stats') renderStats();
   if (targetId === 'view-junior') renderJunior();
   if (targetId === 'view-path') renderPathAll();
+    if (targetId === 'view-season') renderSeason();
+  if (targetId === 'view-home') renderHomeToday();
 }
 
 if (tg) {
@@ -1364,6 +1754,9 @@ if (tg) {
     else if (active.id === 'view-stats') closeStats();
     else if (active.id === 'view-junior') closeJunior();
     else if (active.id === 'view-path') closePath();
+    else if (active.id === 'view-season') {
+      closeSeasonScreen();
+    }
   });
 }
 
